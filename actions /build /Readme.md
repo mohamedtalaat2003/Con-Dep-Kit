@@ -247,3 +247,20 @@ jobs:
 # License
 
 MIT License.
+
+
+## Prerequisites
+
+This action expects dependencies to be restored before execution.
+
+Use the DotNet Restore action first:
+
+```yaml
+- uses: owner/dotnet-restore@v1
+```
+
+The build command always runs with:
+
+```text
+dotnet build --no-restore
+```
