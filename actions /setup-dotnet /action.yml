@@ -1,6 +1,7 @@
 name: Setup .NET Environment
 description: Prepare a .NET environment for CI workflows.
 
+
 inputs:
   dotnet-version:
     description: .NET SDK version to install
@@ -11,7 +12,9 @@ inputs:
     required: false
     default: 'true'
     
-# if use packages.lock.json أor Directory.Packages.props
+    
+# Override this if your project uses packages.lock.json
+# or Directory.Packages.props instead of .csproj files.
   cache-dependency-path: 
     description: Path to dependency files used for cache
     required: false
@@ -26,11 +29,11 @@ runs:
         with : 
           dotnet-version : ${{ inputs.dotnet-version }}
            
-      - name: Cache
+      - name: Cache NuGet packages
         uses: actions/cache@v5.1.0
         if: inputs.cache == 'true'
         with:
-          paths :  ~/.nuget/packages
+          path :  ~/.nuget/packages
           key : ${{ runner.os }}-nuget-${{ hashFiles(inputs.cache-dependency-path) }}
                      
     
