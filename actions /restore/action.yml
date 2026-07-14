@@ -1,0 +1,58 @@
+name: DotNet Restore
+description: Restore NuGet dependencies for .NET projects.
+
+inputs:
+  solution-path:
+    description: Path or glob pattern to solution file(s).
+    required: false
+    default: '**/*.sln'
+
+  project-path:
+    description: Path or glob pattern to project file(s).
+    required: false
+    default: ''
+
+runs:
+  using: composite
+
+  steps:
+    - name: Restore NuGet packages
+      shell: bash
+      run: |
+        shopt -s globstar nullglob
+
+        PROJECT="${{ inputs.project-path }}"
+        SOLUTION="${{ inputs.solution-path }}"
+
+        # Project has higher priority than Solution
+        if [[ -n "$PROJECT" ]]; then
+          echo "Searching for project files matching: $PROJECT"
+
+          projects=( $PROJECT )
+
+          if [[ ${#projects[@]} -eq 0 ]]; then
+            echo "::error::No project files found matching '$PROJECT'."
+            exit 1
+          fi
+
+          for project in "${projects[@]}"; do
+            echo "Restoring project: $project"
+            dotnet restore "$project"
+          done
+
+          exit 0
+        fi
+
+        echo "Searching for solution files matching: $SOLUTION"
+
+        solutions=( $SOLUTION )
+
+        if [[ ${#solutions[@]} -eq 0 ]]; then
+          echo "::error::No solution files found matching '$SOLUTION'."
+          exit 1
+        fi
+
+        for solution in "${solutions[@]}"; do
+          echo "Restoring solution: $solution"
+          dotnet restore "$solution"
+        done
