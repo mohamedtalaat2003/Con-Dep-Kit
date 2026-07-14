@@ -1,39 +1,25 @@
-name: Setup .NET Environment
-description: Prepare a .NET environment for CI workflows.
-
+name: 'Setup .NET Environment'
+description: 'Prepares a .NET environment for CI workflows with built-in NuGet caching.'
 
 inputs:
   dotnet-version:
-    description: .NET SDK version to install
+    description: '.NET SDK version to install (e.g., 8.0.x)'
     required: true
-
   cache:
-    description: Enable NuGet package caching
+    description: 'Enable NuGet package caching to speed up workflows'
     required: false
     default: 'true'
-    
-    
-# Override this if your project uses packages.lock.json
-# or Directory.Packages.props instead of .csproj files.
   cache-dependency-path: 
-    description: Path to dependency files used for cache
+    description: 'Path to dependency files (like .csproj) used to generate the cache key'
     required: false
     default: '**/*.csproj'
 
 runs:
-  using: composite
-  
-  steps :
-      - name: Setup .NET Core SDK
-        uses: actions/setup-dotnet@v5.4.0
-        with : 
-          dotnet-version : ${{ inputs.dotnet-version }}
-           
-      - name: Cache NuGet packages
-        uses: actions/cache@v5.1.0
-        if: inputs.cache == 'true'
-        with:
-          path :  ~/.nuget/packages
-          key : ${{ runner.os }}-nuget-${{ hashFiles(inputs.cache-dependency-path) }}
-                     
-    
+  using: "composite"
+  steps:
+    - name: Setup .NET Core SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ inputs.dotnet-version }}
+        cache: ${{ inputs.cache == 'true' }}
+        cache-dependency-path: ${{ inputs.cache-dependency-path }}
