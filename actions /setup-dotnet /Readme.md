@@ -4,8 +4,6 @@ Prepare a .NET environment for CI workflows.
 
 ## Inputs
 
-<h2>Inputs</h2>
-
 <table>
   <tr>
     <th width="30%">Input</th>
