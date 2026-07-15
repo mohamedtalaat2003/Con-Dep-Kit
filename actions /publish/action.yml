@@ -1,0 +1,71 @@
+name: DotNet Publish
+
+description: Publish .NET applications for deployment.
+
+inputs:
+
+  solution-path:
+    description: Path or glob pattern to the solution file (.sln).
+    required: false
+    default: ''
+
+  project-path:
+    description: Path or glob pattern to the project file (.csproj).
+    required: false
+    default: ''
+
+  configuration:
+    description: Build configuration (Debug or Release).
+    required: false
+    default: 'Release'
+
+  output:
+    description: Directory where published files will be generated.
+    required: false
+    default: 'artifacts/publish'
+
+  runtime:
+    description: Runtime Identifier (RID) (e.g. win-x64, linux-x64).
+    required: false
+    default: ''
+
+  deployment-mode:
+    description: |
+      Publish mode.
+      Supported values:
+        framework-dependent
+        self-contained
+        single-file
+        ready-to-run
+        native-aot
+    required: false
+    default: 'framework-dependent'
+
+  use-apphost:
+    description: Generate a native executable for framework-dependent deployment.
+    required: false
+    default: 'true'
+
+  framework:
+    description: Target Framework (TFM) such as net8.0 or net9.0.
+    required: false
+    default: ''
+
+  properties:
+    description: Additional MSBuild properties.
+    required: false
+    default: ''
+
+  arguments:
+    description: Additional arguments passed to dotnet publish.
+    required: false
+    default: ''
+
+  working-directory:
+    description: Working directory where the publish command will run.
+    required: false
+    default: '.'
+
+runs:
+  using: composite
+  steps:
