@@ -1,0 +1,64 @@
+name: DotNet Test
+description: Execute .NET tests for projects or solutions.
+
+inputs:
+  solution-path:
+   description: Path or glob pattern to the solution file (.sln).
+   required: false
+   default: ''
+
+  project-path:
+   description: Path or glob pattern to the test project (.csproj).
+   required: false
+   default: ''
+
+  configuration:
+   description: Build Configuration.
+   required: false
+   default: 'Release'
+
+  logger:
+   description: Test logger format (e.g. trx, console).
+   required: false
+   default: 'trx'
+
+  logger-path:
+   description: Directory where logger output files will be stored.
+   required: false
+   default: 'TestResults/Logger'
+
+
+  working-directory:
+   description: Working directory where the test command will run.
+   required: false
+   default: ''
+
+  arguments:
+   description: Additional arguments passed to dotnet test.
+   required: false
+   default: ''
+
+  properties:
+   description: Additional MSBuild properties.
+   required: false
+   default: ''
+
+  filter :
+   description: Run only tests matching the specified filter.
+   required: false
+   default: ''
+
+  collect :
+    description: Data collector (for example XPlat Code Coverage).
+    required: false
+    default: ''
+
+  collect-path:
+   description: Directory where collector output files will be stored.
+   required: false
+   default: 'TestResults/Coverage'
+
+runs:
+  using: composite
+
+  
