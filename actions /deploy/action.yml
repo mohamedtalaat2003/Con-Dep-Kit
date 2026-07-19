@@ -1,0 +1,212 @@
+name: Deploy SSH
+
+description: Securely deploy files to a remote server and execute post-deploy commands.
+
+inputs:
+  host:
+    description: Server IP address or domain name.
+    required: true
+
+  port:
+    description: SSH port.
+    required: false
+    default: '22'
+
+  username:
+    description: SSH username.
+    required: true
+
+  private-key:
+    description: SSH private key content (Use GitHub Secrets).
+    required: true
+
+  source:
+    description: Local directory or file to copy.
+    required: false
+    default: '.'
+
+  target:
+    description: Destination path on the remote server.
+    required: true
+
+  clean-target:
+    description: Remove old files before deployment.
+    required: false
+    default: 'false'
+
+  post-deploy-commands:
+    description: Commands executed after deployment.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+
+  steps:
+    - name: Deploy via SSH
+      shell: bash
+      run: |
+
+        set -eo pipefail
+
+        HOST="${{ inputs.host }}"
+        USERNAME="${{ inputs.username }}"
+        PORT="${{ inputs.port }}"
+        PRIVATE_KEY="${{ inputs.private-key }}"
+        SOURCE="${{ inputs.source }}"
+        TARGET="${{ inputs.target }}"
+        CLEAN="${{ inputs.clean-target }}"
+        COMMANDS="${{ inputs.post-deploy-commands }}"
+
+        KEY_FILE="$(mktemp)"
+        SCRIPT_FILE="$(mktemp)"
+
+        trap 'rm -f "$KEY_FILE" "$SCRIPT_FILE"' EXIT
+
+        echo "::group::Validate Inputs"
+
+        [[ -z "$HOST" ]] && { echo "::error::Host cannot be empty."; exit 1; }
+
+        [[ -z "$USERNAME" ]] && { echo "::error::Username cannot be empty."; exit 1; }
+
+        [[ -z "$PRIVATE_KEY" ]] && { echo "::error::Private key cannot be empty."; exit 1; }
+
+        [[ -z "$SOURCE" ]] && { echo "::error::Source path cannot be empty."; exit 1; }
+
+        if [[ ! -d "$SOURCE" && ! -f "$SOURCE" ]]; then
+            echo "::error::Source '$SOURCE' does not exist."
+            exit 1
+        fi
+
+        [[ -z "$TARGET" ]] && { echo "::error::Target path cannot be empty."; exit 1; }
+
+        if ! [[ "$PORT" =~ ^[0-9]+$ ]]; then
+            echo "::error::Port must be numeric."
+            exit 1
+        fi
+
+        case "${CLEAN,,}" in
+            true|false)
+                ;;
+            *)
+                echo "::error::clean-target must be 'true' or 'false'."
+                exit 1
+                ;;
+        esac
+
+        if [[ "$CLEAN" == "true" && "$TARGET" == "/" ]]; then
+            echo "::error::Refusing to clean the root directory (/)."
+            exit 1
+        fi
+
+        command -v ssh >/dev/null 2>&1 || {
+            echo "::error::ssh is not installed."
+            exit 1
+        }
+
+        command -v rsync >/dev/null 2>&1 || {
+            echo "::error::rsync is not installed."
+            exit 1
+        }
+
+        echo "::endgroup::"
+
+        echo "::group::Prepare SSH"
+
+        mkdir -p ~/.ssh
+
+        printf '%s\n' "$PRIVATE_KEY" > "$KEY_FILE"
+
+        chmod 600 "$KEY_FILE"
+
+        if ! ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null; then
+            echo "::error::Unable to retrieve the SSH host key."
+            exit 1
+        fi
+
+        SSH_OPTIONS=(
+            -i "$KEY_FILE"
+            -p "$PORT"
+            -o StrictHostKeyChecking=yes
+        )
+
+        REMOTE="${USERNAME}@${HOST}"
+
+        echo "::notice::SSH environment prepared."
+
+        echo "::endgroup::"
+
+        echo "::group::Transfer Files"
+
+        if [[ "$CLEAN" == "true" ]]; then
+
+            echo "::notice::Cleaning remote directory '$TARGET'."
+
+            ssh "${SSH_OPTIONS[@]}" \
+                "$REMOTE" \
+                "mkdir -p \"$TARGET\" && rm -rf \"$TARGET\"/*"
+
+        else
+
+            ssh "${SSH_OPTIONS[@]}" \
+                "$REMOTE" \
+                "mkdir -p \"$TARGET\""
+
+        fi
+
+        if [[ -d "$SOURCE" ]]; then
+            RSYNC_SOURCE="$SOURCE/"
+        else
+            RSYNC_SOURCE="$SOURCE"
+        fi
+
+        RSYNC_COMMAND=(
+            rsync
+            -az
+        )
+
+        if [[ "$CLEAN" == "true" ]]; then
+            RSYNC_COMMAND+=(--delete)
+        fi
+
+        RSYNC_COMMAND+=(
+            -e
+            "ssh -i $KEY_FILE -p $PORT -o StrictHostKeyChecking=yes"
+            "$RSYNC_SOURCE"
+            "$REMOTE:$TARGET/"
+        )
+
+        printf 'Running: %q ' "${RSYNC_COMMAND[@]}"
+        echo
+
+        if ! "${RSYNC_COMMAND[@]}"; then
+            echo "::error::Failed to transfer deployment files."
+            exit 1
+        fi
+
+        echo "::notice::Files transferred successfully."
+
+        echo "::endgroup::"
+
+        echo "::group::Execute Remote Commands"
+
+        if [[ -n "$COMMANDS" ]]; then
+
+            printf '%s\n' "$COMMANDS" > "$SCRIPT_FILE"
+
+            if ! ssh "${SSH_OPTIONS[@]}" "$REMOTE" bash < "$SCRIPT_FILE"; then
+                echo "::error::Post-deployment commands failed."
+                exit 1
+            fi
+
+            echo "::notice::Post-deployment commands completed."
+
+        else
+
+            echo "::notice::No post-deployment commands provided."
+
+        fi
+
+        echo "::endgroup::"
+
+        echo "::notice::Deployment completed successfully."
