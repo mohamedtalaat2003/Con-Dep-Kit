@@ -50,7 +50,8 @@ This action authenticates with a container registry, validates the requested ima
     </tr>
     <tr>
       <td><code>image</code></td>
-      <td>Docker image name.</td>
+      <td>Docker image name.
+      For private registries, provide the image name in the format expected by the target registry (for example my-org/myapp when required).</td>
       <td>✅</td>
       <td>—</td>
     </tr>
