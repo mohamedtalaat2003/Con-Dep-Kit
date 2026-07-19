@@ -8,12 +8,12 @@ This action authenticates with a container registry, validates the requested ima
 
 # Features
 
-- Push Docker images to any OCI-compatible registry.
+- Push Docker images to any OCI-compatible container registry.
 - Secure authentication using `docker login --password-stdin`.
-- Supports Docker Hub and private registries.
+- Supports Docker Hub, GitHub Container Registry (GHCR), Azure Container Registry (ACR), Amazon Elastic Container Registry (ECR), and other OCI-compatible registries.
 - Automatically retags images when required.
-- Validates all required inputs.
-- Verifies that the Docker image exists before pushing.
+- Validates all required inputs before pushing.
+- Verifies that the Docker image exists locally.
 - Logs out from the registry after completion.
 
 ---
@@ -50,8 +50,7 @@ This action authenticates with a container registry, validates the requested ima
     </tr>
     <tr>
       <td><code>image</code></td>
-      <td>Docker image name.
-      For private registries, provide the image name in the format expected by the target registry (for example my-org/myapp when required).</td>
+      <td>Docker image name. The value may include a repository or namespace when required (for example <code>my-org/myapp</code>).</td>
       <td>✅</td>
       <td>—</td>
     </tr>
@@ -80,15 +79,14 @@ This action authenticates with a container registry, validates the requested ima
 
 ---
 
-## Push a Specific Tag
+## Push to Docker Hub Repository
 
 ```yaml
 - uses: your-org/docker-push@v1
   with:
     username: ${{ secrets.DOCKER_USERNAME }}
     password: ${{ secrets.DOCKER_PASSWORD }}
-    image: myapp
-    tag: v1.0.0
+    image: myusername/myapp
 ```
 
 ---
@@ -115,9 +113,25 @@ This action authenticates with a container registry, validates the requested ima
     registry: myregistry.azurecr.io
     username: ${{ secrets.ACR_USERNAME }}
     password: ${{ secrets.ACR_PASSWORD }}
-    image: myapp
+    image: backend/api
     tag: latest
 ```
+
+---
+
+## Push to Amazon Elastic Container Registry (ECR)
+
+```yaml
+- uses: your-org/docker-push@v1
+  with:
+    registry: 123456789012.dkr.ecr.us-east-1.amazonaws.com
+    username: AWS
+    password: ${{ secrets.AWS_ECR_PASSWORD }}
+    image: production/api
+    tag: latest
+```
+
+> **Note:** Amazon ECR requires a temporary authentication token. Generate it before calling this action and pass it through the `password` input.
 
 ---
 
@@ -131,9 +145,9 @@ Before pushing the image, this action verifies that:
 - Image name is provided.
 - Image tag is provided.
 - Docker is installed.
-- The Docker image exists locally.
+- The requested Docker image exists locally.
 
-If any validation fails, the workflow stops immediately with a clear error message.
+If validation fails, the workflow stops immediately with a clear error message.
 
 Example:
 
@@ -175,7 +189,7 @@ This action follows Docker security best practices:
 
 - Uses `docker login --password-stdin`.
 - Never exposes registry credentials in workflow logs.
-- Verifies the local image before pushing.
+- Verifies that the local image exists before pushing.
 - Logs out from the registry after completion.
 
 ---
@@ -185,15 +199,15 @@ This action follows Docker security best practices:
 - The Docker image must already exist locally.
 - This action does not build Docker images.
 - Build the image first using the **Docker Build** action.
-- Authentication is performed using the supplied registry credentials.
-- Supports Docker Hub and any OCI-compatible registry.
+- The `image` input may include a repository or namespace if required by the target registry.
+- Supports any OCI-compatible container registry.
 
 ---
 
 # Typical Workflow
 
 ```text
-Publish
+Setup Docker
       │
       ▼
 Docker Build
@@ -202,7 +216,7 @@ Docker Build
 Docker Push
       │
       ▼
-Deploy Container
+Deploy
 ```
 
 ---
