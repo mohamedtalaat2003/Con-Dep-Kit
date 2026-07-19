@@ -1,0 +1,47 @@
+name: Download Artifact
+
+description: Download GitHub Actions artifacts.
+
+inputs:
+
+  name:
+    description: Name of the artifact to download.
+    required: false
+    default: ''
+
+  path:
+    description: Destination directory where the artifact will be downloaded.
+    required: false
+    default: 'artifacts'
+
+  merge-multiple:
+    description: Merge multiple artifacts into a single directory.
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+
+  steps:
+
+    - name: Validate Download Path
+      shell: bash
+      run: |
+
+        set -eo pipefail
+
+        DOWNLOAD_PATH="${{ inputs.path }}"
+
+        if [[ -z "$DOWNLOAD_PATH" ]]; then
+            echo "::error::Download path cannot be empty."
+            exit 1
+        fi
+
+        mkdir -p "$DOWNLOAD_PATH"
+
+    - name: Download Artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        merge-multiple: ${{ inputs.merge-multiple }}
