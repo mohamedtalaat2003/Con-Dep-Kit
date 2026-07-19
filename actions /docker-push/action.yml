@@ -1,0 +1,159 @@
+name: Docker Push
+
+description: Push a Docker image to a container registry.
+
+inputs:
+
+  registry:
+    description: Container registry URL.
+    required: false
+    default: docker.io
+
+  username:
+    description: Registry username.
+    required: true
+
+  password:
+    description: Registry password or access token.
+    required: true
+
+  image:
+    description: Docker image name.
+    required: true
+
+  tag:
+    description: Docker image tag.
+    required: false
+    default: latest
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -eo pipefail
+        
+        REGISTRY="${{ inputs.registry }}"
+        USERNAME="${{ inputs.username }}"
+        PASSWORD="${{ inputs.password }}"
+        IMAGE="${{ inputs.image }}"
+        TAG="${{ inputs.tag }}"
+        
+        echo "::group::Validate Inputs"
+        
+        [[ -z "$REGISTRY" ]] && {
+            echo "::error::Registry is required."
+            exit 1
+        }
+        
+        [[ -z "$USERNAME" ]] && {
+            echo "::error::Username is required."
+            exit 1
+        }
+        
+        [[ -z "$PASSWORD" ]] && {
+            echo "::error::Password is required."
+            exit 1
+        }
+        
+        [[ -z "$IMAGE" ]] && {
+            echo "::error::Image name is required."
+            exit 1
+        }
+        
+        [[ -z "$TAG" ]] && {
+            echo "::error::Image tag is required."
+            exit 1
+        }
+        
+        echo "::endgroup::"
+        
+        echo "::group::Verify Docker"
+        
+        if ! command -v docker >/dev/null 2>&1; then
+            echo "::error::Docker is not installed."
+            exit 1
+        fi
+        
+        echo "::notice::Docker detected."
+        
+        echo "::endgroup::"
+        
+        echo "::group::Verify Local Image"
+        
+        LOCAL_IMAGE="${IMAGE}:${TAG}"
+        
+        if ! docker image inspect "$LOCAL_IMAGE" >/dev/null 2>&1; then
+            echo "::error::Docker image '$LOCAL_IMAGE' does not exist locally. Please build it first."
+            exit 1
+        fi
+        
+        echo "::notice::Docker image found."
+        
+        echo "::endgroup::"
+        
+        echo "::group::Docker Login"
+        
+        if ! printf '%s' "$PASSWORD" | docker login "$REGISTRY" \
+            --username "$USERNAME" \
+            --password-stdin
+        then
+            echo "::error::Failed to login to '$REGISTRY'."
+            exit 1
+        fi
+        
+        echo "::notice::Successfully authenticated."
+        
+        echo "::endgroup::"
+        
+        echo "::group::Prepare Image"
+        
+        TARGET_IMAGE="$LOCAL_IMAGE"
+        
+        # Retag only if the registry is not already part of the image name.
+        if [[ "$IMAGE" != "$REGISTRY/"* && "$REGISTRY" != "docker.io" ]]; then
+        
+            TARGET_IMAGE="${REGISTRY}/${IMAGE}:${TAG}"
+        
+            echo "::notice::Retagging image..."
+        
+            if ! docker tag "$LOCAL_IMAGE" "$TARGET_IMAGE"; then
+                echo "::error::Failed to tag Docker image."
+                exit 1
+            fi
+        
+        fi
+        
+        echo "::notice::Image to push: $TARGET_IMAGE"
+        
+        echo "::endgroup::"
+        
+        echo "::group::Push Docker Image"
+        
+        COMMAND=(
+            docker
+            push
+            "$TARGET_IMAGE"
+        )
+        
+        printf 'Running: %q ' "${COMMAND[@]}"
+        echo
+        
+        if ! "${COMMAND[@]}"; then
+            echo "::error::Docker push failed."
+            exit 1
+        fi
+        
+        echo "::notice::Docker image pushed successfully."
+        
+        echo "::endgroup::"
+        
+        echo "::group::Docker Logout"
+        
+        docker logout "$REGISTRY" >/dev/null 2>&1 || true
+        
+        echo "::notice::Logged out successfully."
+        
+        echo "::endgroup::"
+        
+        echo "::notice::Docker push completed successfully."
