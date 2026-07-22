@@ -1,5 +1,5 @@
 # DotNet Test
-#لا تنسي ان تعدل بعد الرفع 
+ 
 Execute .NET tests for projects or solutions using `dotnet test`.
 
 This action supports:
