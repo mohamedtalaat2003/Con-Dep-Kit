@@ -1,0 +1,205 @@
+name: Kubernetes Deploy
+
+description: Deploy Kubernetes resources using kubectl.
+
+inputs:
+
+  kubeconfig:
+    description: Kubeconfig file content.
+    required: true
+
+  manifests:
+    description: File or directory containing Kubernetes manifests.
+    required: true
+
+  namespace:
+    description: Kubernetes namespace.
+    required: false
+    default: default
+
+  context:
+    description: Kubernetes context.
+    required: false
+    default: ''
+
+  wait:
+    description: Wait for rollout to complete.
+    required: false
+    default: 'true'
+
+  timeout:
+    description: Rollout timeout.
+    required: false
+    default: '300s'
+runs:
+  using: composite
+  steps:
+    - runs:
+  using: composite
+  steps:
+    - name: Execute Kubernetes Deploy
+      shell: bash
+      run: |
+        set -eo pipefail
+
+        KUBECONFIG_CONTENT="${{ inputs.kubeconfig }}"
+        MANIFESTS="${{ inputs.manifests }}"
+        NAMESPACE="${{ inputs.namespace }}"
+        CONTEXT="${{ inputs.context }}"
+        WAIT="${{ inputs.wait }}"
+        TIMEOUT="${{ inputs.timeout }}"
+
+        echo "::group::Validate Inputs"
+
+        if [[ -z "$KUBECONFIG_CONTENT" ]]; then
+            echo "::error::kubeconfig cannot be empty."
+            exit 1
+        fi
+
+        if [[ -z "$MANIFESTS" ]]; then
+            echo "::error::Manifest path cannot be empty."
+            exit 1
+        fi
+
+        if [[ ! -e "$MANIFESTS" ]]; then
+            echo "::error::Manifest path '$MANIFESTS' does not exist."
+            exit 1
+        fi
+
+        case "${WAIT,,}" in
+            true|false)
+                ;;
+            *)
+                echo "::error::wait must be either 'true' or 'false'."
+                exit 1
+                ;;
+        esac
+
+        if ! command -v kubectl >/dev/null 2>&1; then
+            echo "::error::kubectl is not installed."
+            exit 1
+        fi
+
+        echo "::endgroup::"
+
+        echo "::group::Prepare Kubernetes Environment"
+
+        KUBECONFIG_FILE="$(mktemp)"
+
+        trap 'rm -f "$KUBECONFIG_FILE"' EXIT
+
+        printf '%s\n' "$KUBECONFIG_CONTENT" > "$KUBECONFIG_FILE"
+
+        chmod 600 "$KUBECONFIG_FILE"
+
+        export KUBECONFIG="$KUBECONFIG_FILE"
+
+        if [[ -n "$CONTEXT" ]]; then
+
+            echo "Using context '$CONTEXT'..."
+
+            if ! kubectl config use-context "$CONTEXT"; then
+                echo "::error::Failed to switch to context '$CONTEXT'."
+                exit 1
+            fi
+
+        fi
+
+        kubectl version --client
+
+        echo "::notice::Kubernetes environment prepared successfully."
+
+        echo "::endgroup::"
+
+                echo "::group::Apply Kubernetes Manifests"
+
+        APPLY_COMMAND=(
+            kubectl
+            apply
+            -f "$MANIFESTS"
+            --namespace "$NAMESPACE"
+        )
+
+        printf 'Running: %q ' "${APPLY_COMMAND[@]}"
+        echo
+
+        if ! "${APPLY_COMMAND[@]}"; then
+            echo "::error::Failed to apply Kubernetes manifests."
+            exit 1
+        fi
+
+        echo "::notice::Kubernetes resources applied successfully."
+
+        echo "::endgroup::"
+
+        # ----------------------------------------------------
+        # Wait for Deployments (Optional)
+        # ----------------------------------------------------
+
+        if [[ "${WAIT,,}" == "true" ]]; then
+
+            echo "::group::Discover Deployments"
+
+            mapfile -t DEPLOYMENTS < <(
+                kubectl get -f "$MANIFESTS" \
+                    --namespace "$NAMESPACE" \
+                    -o name \
+                | grep '^deployment\.apps/' \
+                | sed 's#deployment.apps/##'
+            )
+
+            if [[ ${#DEPLOYMENTS[@]} -eq 0 ]]; then
+                echo "::notice::No Deployments found in manifest."
+                echo "::endgroup::"
+                exit 0
+            fi
+
+            echo "Discovered Deployments:"
+
+            printf ' - %s\n' "${DEPLOYMENTS[@]}"
+
+            echo "::endgroup::"
+
+                    echo "::group::Wait For Rollout"
+
+        for DEPLOYMENT in "${DEPLOYMENTS[@]}"
+        do
+            echo "Waiting for deployment '$DEPLOYMENT'..."
+
+            ROLLOUT_COMMAND=(
+                kubectl
+                rollout
+                status
+                "deployment/$DEPLOYMENT"
+                --namespace "$NAMESPACE"
+                --timeout "$TIMEOUT"
+            )
+
+            printf 'Running: %q ' "${ROLLOUT_COMMAND[@]}"
+            echo
+
+            if ! "${ROLLOUT_COMMAND[@]}"; then
+                echo "::error::Deployment '$DEPLOYMENT' failed to roll out successfully."
+                exit 1
+            fi
+
+            echo "::notice::Deployment '$DEPLOYMENT' rolled out successfully."
+
+        done
+
+        echo "::endgroup::"
+
+        echo "::group::Deployment Summary"
+
+        echo "::notice::Kubernetes deployment completed successfully."
+
+        echo "Namespace : $NAMESPACE"
+
+        echo "Manifest  : $MANIFESTS"
+
+        if [[ ${#DEPLOYMENTS[@]} -gt 0 ]]; then
+            echo "Deployments:"
+            printf ' - %s\n' "${DEPLOYMENTS[@]}"
+        fi
+
+        echo "::endgroup::"
