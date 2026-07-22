@@ -1,5 +1,5 @@
 # DotNet Restore
-# لا تنسي التعديل بعد ذلك 
+ 
 Restore NuGet dependencies for .NET projects or solutions in GitHub Actions.
 
 This action restores all required NuGet packages before building, testing, or publishing your application.
