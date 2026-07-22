@@ -3,7 +3,7 @@
 Publish .NET applications using `dotnet publish` with support for multiple deployment strategies.
 
 This action is designed for CI/CD workflows and focuses only on producing deployment-ready artifacts. It does **not** perform deployment to Azure, AWS, Docker, or any hosting provider.
-#لا تنسي التعدديل بعد الانتهاء
+
 ## Part of
 
 This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitHub Composite Actions for building modern .NET pipelines.
