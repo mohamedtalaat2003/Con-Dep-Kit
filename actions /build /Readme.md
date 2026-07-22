@@ -1,5 +1,5 @@
 # DotNet Build
-# لا تنسي بعد الرفع ان تعدل ال Owner وال examples
+
 Build .NET projects or solutions in GitHub Actions with a simple, flexible, and reusable composite action.
 
 This action is designed for CI/CD pipelines and follows best practices such as:
