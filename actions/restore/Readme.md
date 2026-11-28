@@ -62,7 +62,7 @@ If multiple projects or solutions are found during auto-discovery, the action fa
 ## Restore a Solution
 
 ```yaml
-- uses: owner/dotnet-restore@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/restore@v1
 
   with:
     solution-path: src/MySolution.sln
@@ -73,7 +73,7 @@ If multiple projects or solutions are found during auto-discovery, the action fa
 ## Restore a Project
 
 ```yaml
-- uses: owner/dotnet-restore@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/restore@v1
 
   with:
     project-path: src/Api/Api.csproj
@@ -84,7 +84,7 @@ If multiple projects or solutions are found during auto-discovery, the action fa
 ## Automatic Discovery
 
 ```yaml
-- uses: owner/dotnet-restore@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/restore@v1
 ```
 
 If there is exactly one solution or project, it will be restored automatically.
@@ -94,7 +94,7 @@ If there is exactly one solution or project, it will be restored automatically.
 ## Monorepo
 
 ```yaml
-- uses: owner/dotnet-restore@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/restore@v1
 
   with:
     project-path: src/Services/**/Api.csproj
@@ -118,14 +118,14 @@ jobs:
 
     steps:
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v4
 
-      - uses: owner/setup-dotnet@v1
+      - uses: mohamedtalaat2003/Con-Dep-Kit/actions/setup-dotnet@v1
 
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
 
-      - uses: owner/dotnet-restore@v1
+      - uses: mohamedtalaat2003/Con-Dep-Kit/actions/restore@v1
 
         with:
           solution-path: MySolution.sln

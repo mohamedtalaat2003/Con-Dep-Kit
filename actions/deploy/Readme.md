@@ -89,7 +89,7 @@ This action provides a secure deployment workflow by validating all required inp
 ## Basic Deployment
 
 ```yaml
-- uses: your-org/deploy-ssh@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/deploy@v1
   with:
     host: ${{ secrets.SERVER_HOST }}
     username: ubuntu
@@ -103,7 +103,7 @@ This action provides a secure deployment workflow by validating all required inp
 ## Deployment with Target Cleanup
 
 ```yaml
-- uses: your-org/deploy-ssh@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/deploy@v1
   with:
     host: ${{ secrets.SERVER_HOST }}
     username: ubuntu
@@ -118,7 +118,7 @@ This action provides a secure deployment workflow by validating all required inp
 ## Deployment with Post-Deployment Commands
 
 ```yaml
-- uses: your-org/deploy-ssh@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/deploy@v1
   with:
     host: ${{ secrets.SERVER_HOST }}
     username: ubuntu
@@ -136,7 +136,7 @@ This action provides a secure deployment workflow by validating all required inp
 ## Deploy on a Custom SSH Port
 
 ```yaml
-- uses: your-org/deploy-ssh@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/deploy@v1
   with:
     host: ${{ secrets.SERVER_HOST }}
     port: 2222

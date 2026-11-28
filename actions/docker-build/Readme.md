@@ -39,15 +39,15 @@ This action validates the Docker build environment, constructs the build command
     </tr>
     <tr>
       <td><code>dockerfile</code></td>
-      <td>Path to the Dockerfile.</td>
+      <td>Path to the Dockerfile (auto-detected if omitted).</td>
       <td>❌</td>
-      <td><code>Dockerfile</code></td>
+      <td><code>Auto Detect</code></td>
     </tr>
     <tr>
       <td><code>image</code></td>
-      <td>Docker image name.</td>
-      <td>✅</td>
-      <td>—</td>
+      <td>Docker image name (defaults to lowercase repository name if omitted).</td>
+      <td>❌</td>
+      <td><code>Repository Name</code></td>
     </tr>
     <tr>
       <td><code>tag</code></td>
@@ -98,7 +98,7 @@ This action validates the Docker build environment, constructs the build command
 ## Basic Build
 
 ```yaml
-- uses: your-org/docker-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-build@v1
   with:
     image: myapp
 ```
@@ -108,7 +108,7 @@ This action validates the Docker build environment, constructs the build command
 ## Build With Custom Tag
 
 ```yaml
-- uses: your-org/docker-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-build@v1
   with:
     image: myapp
     tag: v1.0.0
@@ -119,7 +119,7 @@ This action validates the Docker build environment, constructs the build command
 ## Build From Custom Dockerfile
 
 ```yaml
-- uses: your-org/docker-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-build@v1
   with:
     image: myapp
     dockerfile: src/Web/Dockerfile
@@ -131,7 +131,7 @@ This action validates the Docker build environment, constructs the build command
 ## Multi-stage Build
 
 ```yaml
-- uses: your-org/docker-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-build@v1
   with:
     image: myapp
     target: production
@@ -142,7 +142,7 @@ This action validates the Docker build environment, constructs the build command
 ## Multi-platform Build
 
 ```yaml
-- uses: your-org/docker-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-build@v1
   with:
     image: myapp
     platform: linux/amd64
@@ -153,7 +153,7 @@ This action validates the Docker build environment, constructs the build command
 ## Build With Build Arguments
 
 ```yaml
-- uses: your-org/docker-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-build@v1
   with:
     image: myapp
 
@@ -167,7 +167,7 @@ This action validates the Docker build environment, constructs the build command
 ## Disable Docker Cache
 
 ```yaml
-- uses: your-org/docker-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-build@v1
   with:
     image: myapp
     no-cache: true

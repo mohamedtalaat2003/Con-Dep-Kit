@@ -134,7 +134,7 @@ This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitH
 ## Framework-Dependent Deployment
 
 ```yaml
-- uses: YourOrg/dotnet-publish@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/publish@v1
   with:
     project-path: src/WebApi/WebApi.csproj
 ```
@@ -144,7 +144,7 @@ This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitH
 ## Framework-Dependent with AppHost
 
 ```yaml
-- uses: YourOrg/dotnet-publish@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/publish@v1
   with:
     project-path: src/WebApi/WebApi.csproj
     use-apphost: true
@@ -155,7 +155,7 @@ This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitH
 ## Self-Contained Deployment
 
 ```yaml
-- uses: YourOrg/dotnet-publish@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/publish@v1
   with:
     project-path: src/WebApi/WebApi.csproj
     self-contained: true
@@ -167,7 +167,7 @@ This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitH
 ## Single File Deployment
 
 ```yaml
-- uses: YourOrg/dotnet-publish@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/publish@v1
   with:
     project-path: src/WebApi/WebApi.csproj
     self-contained: true
@@ -180,7 +180,7 @@ This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitH
 ## ReadyToRun Deployment
 
 ```yaml
-- uses: YourOrg/dotnet-publish@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/publish@v1
   with:
     project-path: src/WebApi/WebApi.csproj
     publish-ready-to-run: true
@@ -191,7 +191,7 @@ This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitH
 ## Native AOT Deployment
 
 ```yaml
-- uses: YourOrg/dotnet-publish@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/publish@v1
   with:
     project-path: src/WebApi/WebApi.csproj
     publish-aot: true
@@ -203,7 +203,7 @@ This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitH
 ## Custom Output Directory
 
 ```yaml
-- uses: YourOrg/dotnet-publish@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/publish@v1
   with:
     output: artifacts/release
 ```
@@ -213,7 +213,7 @@ This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitH
 ## Target Framework
 
 ```yaml
-- uses: YourOrg/dotnet-publish@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/publish@v1
   with:
     framework: net9.0
 ```
@@ -223,7 +223,7 @@ This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitH
 ## Additional MSBuild Properties
 
 ```yaml
-- uses: YourOrg/dotnet-publish@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/publish@v1
   with:
     properties: |
       Version=1.0.0
@@ -235,7 +235,7 @@ This action is part of the **.NET CI/CD Toolkit**, a collection of reusable GitH
 ## Additional Arguments
 
 ```yaml
-- uses: YourOrg/dotnet-publish@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/publish@v1
   with:
     arguments: --disable-build-servers
 ```

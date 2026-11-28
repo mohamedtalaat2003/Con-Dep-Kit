@@ -70,7 +70,7 @@ This action authenticates with a container registry, validates the requested ima
 ## Push to Docker Hub
 
 ```yaml
-- uses: your-org/docker-push@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-push@v1
   with:
     username: ${{ secrets.DOCKER_USERNAME }}
     password: ${{ secrets.DOCKER_PASSWORD }}
@@ -82,7 +82,7 @@ This action authenticates with a container registry, validates the requested ima
 ## Push to Docker Hub Repository
 
 ```yaml
-- uses: your-org/docker-push@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-push@v1
   with:
     username: ${{ secrets.DOCKER_USERNAME }}
     password: ${{ secrets.DOCKER_PASSWORD }}
@@ -94,7 +94,7 @@ This action authenticates with a container registry, validates the requested ima
 ## Push to GitHub Container Registry
 
 ```yaml
-- uses: your-org/docker-push@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-push@v1
   with:
     registry: ghcr.io
     username: ${{ github.actor }}
@@ -108,7 +108,7 @@ This action authenticates with a container registry, validates the requested ima
 ## Push to Azure Container Registry
 
 ```yaml
-- uses: your-org/docker-push@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-push@v1
   with:
     registry: myregistry.azurecr.io
     username: ${{ secrets.ACR_USERNAME }}
@@ -122,7 +122,7 @@ This action authenticates with a container registry, validates the requested ima
 ## Push to Amazon Elastic Container Registry (ECR)
 
 ```yaml
-- uses: your-org/docker-push@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-push@v1
   with:
     registry: 123456789012.dkr.ecr.us-east-1.amazonaws.com
     username: AWS

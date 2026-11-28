@@ -39,9 +39,9 @@ This action authenticates with a Kubernetes cluster using a kubeconfig file, app
     </tr>
     <tr>
       <td><code>manifests</code></td>
-      <td>Path to a Kubernetes manifest file or directory.</td>
-      <td>✅</td>
-      <td>—</td>
+      <td>Path to a Kubernetes manifest file or directory (auto-detected from <code>k8s/</code>, <code>kubernetes/</code>, <code>manifests/</code>, <code>deploy/</code> if omitted).</td>
+      <td>❌</td>
+      <td><code>Auto Detect</code></td>
     </tr>
     <tr>
       <td><code>namespace</code></td>
@@ -76,7 +76,7 @@ This action authenticates with a Kubernetes cluster using a kubeconfig file, app
 ## Deploy a Manifest
 
 ```yaml
-- uses: your-org/kubernetes-deploy@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/kubernetes-deploy@v1
   with:
     kubeconfig: ${{ secrets.KUBECONFIG }}
     manifests: k8s/deployment.yaml
@@ -87,7 +87,7 @@ This action authenticates with a Kubernetes cluster using a kubeconfig file, app
 ## Deploy a Directory
 
 ```yaml
-- uses: your-org/kubernetes-deploy@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/kubernetes-deploy@v1
   with:
     kubeconfig: ${{ secrets.KUBECONFIG }}
     manifests: k8s/
@@ -98,7 +98,7 @@ This action authenticates with a Kubernetes cluster using a kubeconfig file, app
 ## Deploy to a Custom Namespace
 
 ```yaml
-- uses: your-org/kubernetes-deploy@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/kubernetes-deploy@v1
   with:
     kubeconfig: ${{ secrets.KUBECONFIG }}
     manifests: k8s/
@@ -110,7 +110,7 @@ This action authenticates with a Kubernetes cluster using a kubeconfig file, app
 ## Deploy Using a Specific Context
 
 ```yaml
-- uses: your-org/kubernetes-deploy@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/kubernetes-deploy@v1
   with:
     kubeconfig: ${{ secrets.KUBECONFIG }}
     manifests: k8s/
@@ -122,7 +122,7 @@ This action authenticates with a Kubernetes cluster using a kubeconfig file, app
 ## Disable Rollout Waiting
 
 ```yaml
-- uses: your-org/kubernetes-deploy@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/kubernetes-deploy@v1
   with:
     kubeconfig: ${{ secrets.KUBECONFIG }}
     manifests: k8s/
@@ -134,7 +134,7 @@ This action authenticates with a Kubernetes cluster using a kubeconfig file, app
 ## Custom Rollout Timeout
 
 ```yaml
-- uses: your-org/kubernetes-deploy@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/kubernetes-deploy@v1
   with:
     kubeconfig: ${{ secrets.KUBECONFIG }}
     manifests: k8s/

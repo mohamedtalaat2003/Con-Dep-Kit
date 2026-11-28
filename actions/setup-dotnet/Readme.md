@@ -39,7 +39,7 @@ Prepare a .NET environment for CI workflows.
 ## Example
 
 ```yaml
-- uses: mohamedtalat2003/MT-Kit-Actions/actions/setup-dotnet@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/setup-dotnet@v1
   with:
     dotnet-version: '9.0.x'
     cache: true

@@ -115,7 +115,7 @@ This action supports:
 ## Test a Solution
 
 ```yaml
-- uses: YourOrg/dotnet-test@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/test@v1
   with:
     solution-path: MySolution.sln
 ```
@@ -125,7 +125,7 @@ This action supports:
 ## Test a Project
 
 ```yaml
-- uses: YourOrg/dotnet-test@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/test@v1
   with:
     project-path: tests/Api.Tests/Api.Tests.csproj
 ```
@@ -135,7 +135,7 @@ This action supports:
 ## Generate TRX Report
 
 ```yaml
-- uses: YourOrg/dotnet-test@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/test@v1
   with:
     project-path: tests/Api.Tests/Api.Tests.csproj
     logger: trx
@@ -147,7 +147,7 @@ This action supports:
 ## Collect Code Coverage
 
 ```yaml
-- uses: YourOrg/dotnet-test@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/test@v1
   with:
     project-path: tests/Api.Tests/Api.Tests.csproj
     collect: "XPlat Code Coverage"
@@ -159,7 +159,7 @@ This action supports:
 ## Filter Tests
 
 ```yaml
-- uses: YourOrg/dotnet-test@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/test@v1
   with:
     solution-path: MySolution.sln
     filter: Category=Integration
@@ -170,7 +170,7 @@ This action supports:
 ## Pass Additional MSBuild Properties
 
 ```yaml
-- uses: YourOrg/dotnet-test@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/test@v1
   with:
     project-path: tests/Api.Tests/Api.Tests.csproj
     properties: |
@@ -183,7 +183,7 @@ This action supports:
 ## Pass Additional Arguments
 
 ```yaml
-- uses: YourOrg/dotnet-test@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/test@v1
   with:
     project-path: tests/Api.Tests/Api.Tests.csproj
     arguments: --blame-hang-timeout 5m

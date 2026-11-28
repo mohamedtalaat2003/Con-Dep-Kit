@@ -104,7 +104,7 @@ If multiple solutions or projects are found during auto-discovery, the action fa
 ## Build a Solution
 
 ```yaml
-- uses: owner/dotnet-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/build@v1
 
   with:
     solution-path: src/MySolution.sln
@@ -115,7 +115,7 @@ If multiple solutions or projects are found during auto-discovery, the action fa
 ## Build a Project
 
 ```yaml
-- uses: owner/dotnet-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/build@v1
 
   with:
     project-path: src/Api/Api.csproj
@@ -126,7 +126,7 @@ If multiple solutions or projects are found during auto-discovery, the action fa
 ## Release Build
 
 ```yaml
-- uses: owner/dotnet-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/build@v1
 
   with:
     solution-path: MySolution.sln
@@ -138,7 +138,7 @@ If multiple solutions or projects are found during auto-discovery, the action fa
 ## Debug Build
 
 ```yaml
-- uses: owner/dotnet-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/build@v1
 
   with:
     project-path: src/App/App.csproj
@@ -150,7 +150,7 @@ If multiple solutions or projects are found during auto-discovery, the action fa
 ## Custom MSBuild Properties
 
 ```yaml
-- uses: owner/dotnet-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/build@v1
 
   with:
     project-path: src/Api/Api.csproj
@@ -166,7 +166,7 @@ If multiple solutions or projects are found during auto-discovery, the action fa
 ## Additional Arguments
 
 ```yaml
-- uses: owner/dotnet-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/build@v1
 
   with:
     project-path: src/Api/Api.csproj
@@ -180,7 +180,7 @@ If multiple solutions or projects are found during auto-discovery, the action fa
 ## Working Directory
 
 ```yaml
-- uses: owner/dotnet-build@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/build@v1
 
   with:
     working-directory: backend
@@ -205,18 +205,18 @@ jobs:
 
     steps:
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v4
 
-      - uses: owner/setup-dotnet@v1
+      - uses: mohamedtalaat2003/Con-Dep-Kit/actions/setup-dotnet@v1
 
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
 
-      - uses: owner/dotnet-restore@v1
+      - uses: mohamedtalaat2003/Con-Dep-Kit/actions/restore@v1
 
-      - uses: owner/dotnet-build@v1
+      - uses: mohamedtalaat2003/Con-Dep-Kit/actions/build@v1
 
-      - uses: owner/dotnet-test@v1
+      - uses: mohamedtalaat2003/Con-Dep-Kit/actions/test@v1
 ```
 
 ---
@@ -256,7 +256,7 @@ This action expects dependencies to be restored before execution.
 Use the DotNet Restore action first:
 
 ```yaml
-- uses: owner/dotnet-restore@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/restore@v1
 ```
 
 The build command always runs with:

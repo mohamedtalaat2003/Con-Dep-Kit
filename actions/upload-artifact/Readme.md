@@ -76,7 +76,7 @@ This action is a lightweight wrapper around `actions/upload-artifact` that valid
 ## Upload Publish Output
 
 ```yaml
-- uses: your-org/upload-artifact@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/upload-artifact@v1
   with:
     name: publish
     path: artifacts/publish
@@ -87,7 +87,7 @@ This action is a lightweight wrapper around `actions/upload-artifact` that valid
 ## Upload Build Output
 
 ```yaml
-- uses: your-org/upload-artifact@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/upload-artifact@v1
   with:
     name: build
     path: artifacts/build
@@ -98,7 +98,7 @@ This action is a lightweight wrapper around `actions/upload-artifact` that valid
 ## Upload Test Results
 
 ```yaml
-- uses: your-org/upload-artifact@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/upload-artifact@v1
   with:
     name: test-results
     path: TestResults
@@ -109,7 +109,7 @@ This action is a lightweight wrapper around `actions/upload-artifact` that valid
 ## Keep Artifact for 7 Days
 
 ```yaml
-- uses: your-org/upload-artifact@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/upload-artifact@v1
   with:
     name: publish
     path: artifacts/publish
@@ -121,7 +121,7 @@ This action is a lightweight wrapper around `actions/upload-artifact` that valid
 ## Disable Compression
 
 ```yaml
-- uses: your-org/upload-artifact@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/upload-artifact@v1
   with:
     name: publish
     path: artifacts/publish
@@ -133,7 +133,7 @@ This action is a lightweight wrapper around `actions/upload-artifact` that valid
 ## Upload Hidden Files
 
 ```yaml
-- uses: your-org/upload-artifact@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/upload-artifact@v1
   with:
     name: publish
     path: artifacts/publish

@@ -57,7 +57,7 @@ This action is a lightweight wrapper around `actions/download-artifact` that val
 ## Download a Specific Artifact
 
 ```yaml
-- uses: your-org/download-artifact@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/download-artifact@v1
   with:
     name: publish
 ```
@@ -67,7 +67,7 @@ This action is a lightweight wrapper around `actions/download-artifact` that val
 ## Download to a Custom Directory
 
 ```yaml
-- uses: your-org/download-artifact@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/download-artifact@v1
   with:
     name: publish
     path: deploy
@@ -78,7 +78,7 @@ This action is a lightweight wrapper around `actions/download-artifact` that val
 ## Download All Artifacts
 
 ```yaml
-- uses: your-org/download-artifact@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/download-artifact@v1
 ```
 
 ---
@@ -86,7 +86,7 @@ This action is a lightweight wrapper around `actions/download-artifact` that val
 ## Merge Multiple Artifacts
 
 ```yaml
-- uses: your-org/download-artifact@v1
+- uses: mohamedtalaat2003/Con-Dep-Kit/actions/download-artifact@v1
   with:
     path: artifacts
     merge-multiple: true
