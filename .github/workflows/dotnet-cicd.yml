@@ -1,0 +1,266 @@
+name: .NET CI/CD
+
+on:
+  workflow_call:
+    inputs:
+      dotnet-version:
+        description: '.NET SDK version'
+        required: false
+        type: string
+        default: '10.0.x'
+      configuration:
+        description: 'Build configuration (Debug or Release)'
+        required: false
+        type: string
+        default: 'Release'
+      working-directory:
+        description: 'Working directory for .NET commands'
+        required: false
+        type: string
+        default: '.'
+      solution-path:
+        description: 'Optional path/glob to .sln file'
+        required: false
+        type: string
+        default: ''
+      project-path:
+        description: 'Optional path/glob to .csproj file'
+        required: false
+        type: string
+        default: ''
+      run-tests:
+        description: 'Run dotnet test'
+        required: false
+        type: boolean
+        default: true
+      collect-coverage:
+        description: 'Collect XPlat Code Coverage'
+        required: false
+        type: boolean
+        default: true
+      deploy-target:
+        description: 'Deployment target: none, docker, ssh, kubernetes, azure, or aws'
+        required: false
+        type: string
+        default: 'none'
+      # Docker options (used by docker, kubernetes, aws)
+      docker-context:
+        description: 'Docker build context'
+        required: false
+        type: string
+        default: '.'
+      dockerfile:
+        description: 'Path to Dockerfile (auto-detected if omitted)'
+        required: false
+        type: string
+        default: ''
+      registry:
+        description: 'Container registry (defaults to ghcr.io)'
+        required: false
+        type: string
+        default: 'ghcr.io'
+      image-name:
+        description: 'Container image name (defaults to repository name)'
+        required: false
+        type: string
+        default: ''
+      image-tag:
+        description: 'Container image tag (defaults to commit SHA)'
+        required: false
+        type: string
+        default: ''
+      # SSH options
+      ssh-port:
+        description: 'SSH port'
+        required: false
+        type: string
+        default: '22'
+      ssh-target:
+        description: 'Remote directory path on SSH server'
+        required: false
+        type: string
+        default: '/var/www/app'
+      ssh-post-deploy:
+        description: 'Post-deploy commands on SSH server'
+        required: false
+        type: string
+        default: ''
+      # Kubernetes options
+      k8s-manifests:
+        description: 'Kubernetes manifests path (auto-detected if omitted)'
+        required: false
+        type: string
+        default: ''
+      k8s-namespace:
+        description: 'Kubernetes namespace'
+        required: false
+        type: string
+        default: 'default'
+      # Azure options
+      azure-app-name:
+        description: 'Azure Web App name'
+        required: false
+        type: string
+        default: ''
+      # AWS options
+      aws-region:
+        description: 'AWS region (e.g., us-east-1)'
+        required: false
+        type: string
+        default: 'us-east-1'
+      aws-ecs-cluster:
+        description: 'Optional AWS ECS cluster name'
+        required: false
+        type: string
+        default: ''
+      aws-ecs-service:
+        description: 'Optional AWS ECS service name'
+        required: false
+        type: string
+        default: ''
+    secrets:
+      DOCKER_USERNAME:
+        required: false
+      DOCKER_PASSWORD:
+        required: false
+      DEPLOY_HOST:
+        required: false
+      DEPLOY_USER:
+        required: false
+      DEPLOY_KEY:
+        required: false
+      KUBECONFIG:
+        required: false
+      AZURE_WEBAPP_PUBLISH_PROFILE:
+        required: false
+      AWS_ACCESS_KEY_ID:
+        required: false
+      AWS_SECRET_ACCESS_KEY:
+        required: false
+
+jobs:
+  ci:
+    uses: mohamedtalaat2003/Con-Dep-Kit/.github/workflows/dotnet-ci.yml@main
+    with:
+      dotnet-version: ${{ inputs.dotnet-version }}
+      configuration: ${{ inputs.configuration }}
+      working-directory: ${{ inputs.working-directory }}
+      solution-path: ${{ inputs.solution-path }}
+      project-path: ${{ inputs.project-path }}
+      run-tests: ${{ inputs.run-tests }}
+      collect-coverage: ${{ inputs.collect-coverage }}
+      publish: ${{ inputs.deploy-target == 'none' || inputs.deploy-target == 'ssh' || inputs.deploy-target == 'azure' }}
+      upload-artifact: ${{ inputs.deploy-target == 'none' || inputs.deploy-target == 'ssh' || inputs.deploy-target == 'azure' }}
+
+  cd-docker:
+    needs: ci
+    if: ${{ inputs.deploy-target == 'docker' || inputs.deploy-target == 'kubernetes' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker Image
+        uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-build@main
+        with:
+          context: ${{ inputs.docker-context }}
+          dockerfile: ${{ inputs.dockerfile }}
+          image: ${{ inputs.image-name }}
+          tag: ${{ inputs.image-tag != '' && inputs.image-tag || github.sha }}
+
+      - name: Push Docker Image
+        uses: mohamedtalaat2003/Con-Dep-Kit/actions/docker-push@main
+        with:
+          registry: ${{ inputs.registry }}
+          username: ${{ secrets.DOCKER_USERNAME != '' && secrets.DOCKER_USERNAME || github.actor }}
+          password: ${{ secrets.DOCKER_PASSWORD != '' && secrets.DOCKER_PASSWORD || secrets.GITHUB_TOKEN }}
+          image: ${{ inputs.image-name != '' && inputs.image-name || github.repository }}
+          tag: ${{ inputs.image-tag != '' && inputs.image-tag || github.sha }}
+
+      - name: Deploy to Kubernetes
+        if: ${{ inputs.deploy-target == 'kubernetes' }}
+        uses: mohamedtalaat2003/Con-Dep-Kit/actions/kubernetes-deploy@main
+        with:
+          kubeconfig: ${{ secrets.KUBECONFIG }}
+          manifests: ${{ inputs.k8s-manifests }}
+          namespace: ${{ inputs.k8s-namespace }}
+
+  cd-ssh:
+    needs: ci
+    if: ${{ inputs.deploy-target == 'ssh' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Publish Artifact
+        uses: mohamedtalaat2003/Con-Dep-Kit/actions/download-artifact@main
+        with:
+          name: publish
+          path: ./publish
+
+      - name: Deploy via SSH
+        uses: mohamedtalaat2003/Con-Dep-Kit/actions/deploy@main
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          port: ${{ inputs.ssh-port }}
+          username: ${{ secrets.DEPLOY_USER }}
+          private-key: ${{ secrets.DEPLOY_KEY }}
+          source: ./publish
+          target: ${{ inputs.ssh-target }}
+          post-deploy-commands: ${{ inputs.ssh-post-deploy }}
+
+  cd-azure:
+    needs: ci
+    if: ${{ inputs.deploy-target == 'azure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Publish Artifact
+        uses: mohamedtalaat2003/Con-Dep-Kit/actions/download-artifact@main
+        with:
+          name: publish
+          path: ./publish
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ inputs.azure-app-name }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: ./publish
+
+  cd-aws:
+    needs: ci
+    if: ${{ inputs.deploy-target == 'aws' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ inputs.aws-region }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and Push to ECR
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ inputs.image-tag != '' && inputs.image-tag || github.sha }}
+        run: |
+          IMAGE="${{ inputs.image-name != '' && inputs.image-name || github.event.repository.name }}"
+          DOCKERFILE="${{ inputs.dockerfile }}"
+          if [[ -z "$DOCKERFILE" ]]; then
+            DOCKERFILE=$(find "${{ inputs.docker-context }}" -name Dockerfile | head -n 1)
+          fi
+          docker build -f "$DOCKERFILE" -t "$ECR_REGISTRY/$IMAGE:$IMAGE_TAG" "${{ inputs.docker-context }}"
+          docker push "$ECR_REGISTRY/$IMAGE:$IMAGE_TAG"
+
+      - name: Force New ECS Deployment (Optional)
+        if: ${{ inputs.aws-ecs-cluster != '' && inputs.aws-ecs-service != '' }}
+        run: |
+          aws ecs update-service --cluster "${{ inputs.aws-ecs-cluster }}" --service "${{ inputs.aws-ecs-service }}" --force-new-deployment

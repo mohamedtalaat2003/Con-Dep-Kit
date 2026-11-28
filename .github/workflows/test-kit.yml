@@ -1,0 +1,87 @@
+name: Test Con-Dep-Kit Actions
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate-yaml:
+    name: Validate Action & Workflow YAML
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Con-Dep-Kit
+        uses: actions/checkout@v4
+
+      - name: Check YAML syntax across all actions and workflows
+        run: |
+          python3 -c '
+          import glob, sys, yaml
+          files = glob.glob("actions/*/action.yml") + glob.glob(".github/workflows/*.yml")
+          assert files, "No YAML files found!"
+          for f in sorted(files):
+              with open(f, "r", encoding="utf-8") as fh:
+                  yaml.safe_load(fh)
+              print(f"OK: {f}")
+          '
+
+  test-dotnet-pipeline:
+    name: End-to-End .NET Actions Test
+    needs: validate-yaml
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Con-Dep-Kit
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: ./actions/setup-dotnet
+        with:
+          dotnet-version: '10.0.x'
+          cache: 'false'
+
+      - name: Create sample .NET solution & xUnit test project
+        run: |
+          mkdir -p /tmp/sample-app
+          cd /tmp/sample-app
+          dotnet new sln -n SampleApp
+          dotnet new classlib -n SampleApp.Core
+          dotnet new xunit -n SampleApp.Tests
+          dotnet add SampleApp.Tests reference SampleApp.Core
+          dotnet sln add SampleApp.Core SampleApp.Tests
+          cp -r /tmp/sample-app ./sample-app
+
+      - name: Test Restore Action
+        uses: ./actions/restore
+        with:
+          working-directory: ./sample-app
+
+      - name: Test Build Action
+        uses: ./actions/build
+        with:
+          working-directory: ./sample-app
+
+      - name: Test Test Action
+        uses: ./actions/test
+        with:
+          working-directory: ./sample-app
+          collect: 'XPlat Code Coverage'
+
+      - name: Test Publish Action
+        uses: ./actions/publish
+        with:
+          project-path: SampleApp.Core/SampleApp.Core.csproj
+          output: ./out
+          working-directory: ./sample-app
+
+      - name: Test Upload Artifact Action
+        uses: ./actions/upload-artifact
+        with:
+          name: sample-publish
+          path: ./sample-app/out
+
+      - name: Test Download Artifact Action
+        uses: ./actions/download-artifact
+        with:
+          name: sample-publish
+          path: ./downloaded-publish

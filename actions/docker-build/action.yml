@@ -1,0 +1,165 @@
+name: Docker Build
+
+description: Build a Docker image from a Dockerfile with automatic Dockerfile and image name detection.
+
+inputs:
+
+  context:
+    description: Build context.
+    required: false
+    default: '.'
+
+  dockerfile:
+    description: Path to Dockerfile (auto-detected if omitted).
+    required: false
+    default: ''
+
+  image:
+    description: Docker image name (defaults to lowercase repository name if omitted).
+    required: false
+    default: ''
+
+  tag:
+    description: Image tag.
+    required: false
+    default: 'latest'
+
+  build-args:
+    description: Docker build arguments (KEY=VALUE, one per line).
+    required: false
+    default: ''
+
+  target:
+    description: Multi-stage Docker target.
+    required: false
+    default: ''
+
+  platform:
+    description: Target platform (linux/amd64, linux/arm64, ...).
+    required: false
+    default: ''
+
+  no-cache:
+    description: Build without cache.
+    required: false
+    default: 'false'
+
+  push:
+    description: Push image after build.
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Build Docker Image
+      shell: bash
+      run: |
+        set -eo pipefail
+
+        CONTEXT="${{ inputs.context }}"
+        DOCKERFILE="${{ inputs.dockerfile }}"
+        IMAGE="${{ inputs.image }}"
+        TAG="${{ inputs.tag }}"
+        TARGET="${{ inputs.target }}"
+        PLATFORM="${{ inputs.platform }}"
+        BUILD_ARGS="${{ inputs.build-args }}"
+        NO_CACHE="${{ inputs.no-cache }}"
+        PUSH="${{ inputs.push }}"
+
+        echo "::group::Validate and Resolve Inputs"
+
+        if [[ ! -d "$CONTEXT" ]]; then
+            echo "::error::Context directory '$CONTEXT' does not exist."
+            exit 1
+        fi
+
+        # Auto-detect Dockerfile if not explicitly provided
+        if [[ -z "$DOCKERFILE" ]]; then
+            if [[ -f "$CONTEXT/Dockerfile" ]]; then
+                DOCKERFILE="$CONTEXT/Dockerfile"
+            else
+                shopt -s globstar nullglob
+                candidates=( "$CONTEXT"/**/Dockerfile Dockerfile **/Dockerfile )
+                if [[ ${#candidates[@]} -eq 0 ]]; then
+                    echo "::error::No Dockerfile found in '$CONTEXT' or subdirectories."
+                    exit 1
+                fi
+                DOCKERFILE="${candidates[0]}"
+            fi
+            echo "::notice::Auto-detected Dockerfile: $DOCKERFILE"
+        elif [[ ! -f "$DOCKERFILE" ]]; then
+            echo "::error::Dockerfile '$DOCKERFILE' does not exist."
+            exit 1
+        fi
+
+        # Default image name to lowercase repository name
+        if [[ -z "$IMAGE" ]]; then
+            IMAGE="${GITHUB_REPOSITORY,,}"
+            echo "::notice::Using default image name: $IMAGE"
+        fi
+
+        if [[ -z "$TAG" ]]; then
+            echo "::error::Image tag cannot be empty."
+            exit 1
+        fi
+
+        case "${NO_CACHE,,}" in
+            true|false) ;;
+            *) echo "::error::no-cache must be either 'true' or 'false'."; exit 1 ;;
+        esac
+
+        case "${PUSH,,}" in
+            true|false) ;;
+            *) echo "::error::push must be either 'true' or 'false'."; exit 1 ;;
+        esac
+
+        if ! command -v docker >/dev/null 2>&1; then
+            echo "::error::Docker is not installed."
+            exit 1
+        fi
+
+        CMD=(
+            docker buildx build
+            --file "$DOCKERFILE"
+            --tag "${IMAGE}:${TAG}"
+        )
+
+        if [[ -n "$TARGET" ]]; then
+            CMD+=(--target "$TARGET")
+        fi
+
+        if [[ -n "$PLATFORM" ]]; then
+            CMD+=(--platform "$PLATFORM")
+        fi
+
+        if [[ "${NO_CACHE,,}" == "true" ]]; then
+            CMD+=(--no-cache)
+        fi
+
+        while IFS= read -r arg || [[ -n "$arg" ]]; do
+            arg="${arg#"${arg%%[![:space:]]*}"}"
+            arg="${arg%"${arg##*[![:space:]]}"}"
+            [[ -z "$arg" || "$arg" =~ ^# ]] && continue
+            if [[ "$arg" != *=* ]]; then
+                echo "::error::Invalid build argument '$arg'. Expected KEY=VALUE."
+                exit 1
+            fi
+            CMD+=(--build-arg "$arg")
+        done <<< "$BUILD_ARGS"
+
+        if [[ "${PUSH,,}" == "true" ]]; then
+            CMD+=(--push)
+        else
+            CMD+=(--load)
+        fi
+
+        CMD+=("$CONTEXT")
+
+        echo "::endgroup::"
+
+        echo "::group::Execute Docker Build"
+        printf 'Running: %q ' "${CMD[@]}"
+        echo
+        "${CMD[@]}"
+        echo "::endgroup::"

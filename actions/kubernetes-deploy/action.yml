@@ -9,8 +9,9 @@ inputs:
     required: true
 
   manifests:
-    description: File or directory containing Kubernetes manifests.
-    required: true
+    description: File or directory containing Kubernetes manifests (auto-detected if omitted).
+    required: false
+    default: ''
 
   namespace:
     description: Kubernetes namespace.
@@ -34,9 +35,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - runs:
-  using: composite
-  steps:
     - name: Execute Kubernetes Deploy
       shell: bash
       run: |
@@ -57,7 +55,17 @@ runs:
         fi
 
         if [[ -z "$MANIFESTS" ]]; then
-            echo "::error::Manifest path cannot be empty."
+            for candidate in k8s kubernetes manifests deploy; do
+                if [[ -e "$candidate" ]]; then
+                    MANIFESTS="$candidate"
+                    echo "::notice::Auto-detected Kubernetes manifests at '$MANIFESTS'."
+                    break
+                fi
+            done
+        fi
+
+        if [[ -z "$MANIFESTS" ]]; then
+            echo "::error::Manifest path cannot be empty (no k8s/, kubernetes/, manifests/, or deploy/ directory found)."
             exit 1
         fi
 
@@ -187,7 +195,8 @@ runs:
 
         done
 
-        echo "::endgroup::"
+            echo "::endgroup::"
+        fi
 
         echo "::group::Deployment Summary"
 
