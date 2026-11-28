@@ -42,14 +42,13 @@ jobs:
 
       - name: Create sample .NET solution & xUnit test project
         run: |
-          mkdir -p /tmp/sample-app
-          cd /tmp/sample-app
+          mkdir -p sample-app
+          cd sample-app
           dotnet new sln -n SampleApp
           dotnet new classlib -n SampleApp.Core
           dotnet new xunit -n SampleApp.Tests
           dotnet add SampleApp.Tests reference SampleApp.Core
           dotnet sln add SampleApp.Core SampleApp.Tests
-          cp -r /tmp/sample-app ./sample-app
 
       - name: Test Restore Action
         uses: ./actions/restore
@@ -85,3 +84,24 @@ jobs:
         with:
           name: sample-publish
           path: ./downloaded-publish
+
+      - name: Verify Downloaded Artifact
+        run: |
+          test -f ./downloaded-publish/SampleApp.Core.dll || (echo "Artifact verification failed!" && exit 1)
+          echo "Verified: SampleApp.Core.dll exists in downloaded artifact."
+
+      - name: Create sample Dockerfile
+        run: |
+          cat << 'EOF' > ./sample-app/Dockerfile
+          FROM alpine:latest
+          WORKDIR /app
+          COPY out/ .
+          CMD ["ls", "-la"]
+          EOF
+
+      - name: Test Docker Build Action
+        uses: ./actions/docker-build
+        with:
+          context: ./sample-app
+          image: test-sample-app
+          tag: test

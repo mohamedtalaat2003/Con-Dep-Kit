@@ -40,6 +40,24 @@ This action restores all required NuGet packages before building, testing, or pu
       <td>❌</td>
       <td><code>Auto Detect</code></td>
     </tr>
+    <tr>
+      <td><code>working-directory</code></td>
+      <td>Working directory where the restore command will run.</td>
+      <td>❌</td>
+      <td><code>.</code></td>
+    </tr>
+    <tr>
+      <td><code>properties</code></td>
+      <td>Additional MSBuild properties (<code>Key=Value</code>).</td>
+      <td>❌</td>
+      <td><code>None</code></td>
+    </tr>
+    <tr>
+      <td><code>arguments</code></td>
+      <td>Additional arguments passed to <code>dotnet restore</code>.</td>
+      <td>❌</td>
+      <td><code>None</code></td>
+    </tr>
   </tbody>
 </table>
 ---

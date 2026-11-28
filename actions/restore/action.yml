@@ -1,14 +1,29 @@
 name: DotNet Restore
-description: Restore NuGet dependencies for .NET projects.
+description: Restore NuGet dependencies for .NET projects or solutions.
 
 inputs:
   solution-path:
     description: Path or glob pattern to solution file(s).
     required: false
-    default: '**/*.sln'
+    default: ''
 
   project-path:
     description: Path or glob pattern to project file(s).
+    required: false
+    default: ''
+
+  working-directory:
+    description: Working directory where the restore command will run.
+    required: false
+    default: '.'
+
+  arguments:
+    description: Additional command-line arguments passed to dotnet restore.
+    required: false
+    default: ''
+
+  properties:
+    description: Additional MSBuild properties (format Name=Value, one per line).
     required: false
     default: ''
 
@@ -18,41 +33,120 @@ runs:
   steps:
     - name: Restore NuGet packages
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       run: |
+        set -eo pipefail
         shopt -s globstar nullglob
 
-        PROJECT="${{ inputs.project-path }}"
-        SOLUTION="${{ inputs.solution-path }}"
+        PROJECT_PATH="${{ inputs.project-path }}"
+        SOLUTION_PATH="${{ inputs.solution-path }}"
+        ARGUMENTS="${{ inputs.arguments }}"
+        PROPERTIES="${{ inputs.properties }}"
 
-        # Project has higher priority than Solution
-        if [[ -n "$PROJECT" ]]; then
-          echo "Searching for project files matching: $PROJECT"
+        RESTORE_ARGS=()
 
-          projects=( $PROJECT )
+        # Parse MSBuild Properties
+        while IFS= read -r property || [[ -n "$property" ]]
+        do
+          property="${property#"${property%%[![:space:]]*}"}"
+          property="${property%"${property##*[![:space:]]}"}"
+          [[ -z "$property" ]] && continue
+          [[ "$property" =~ ^# ]] && continue
 
-          if [[ ${#projects[@]} -eq 0 ]]; then
-            echo "::error::No project files found matching '$PROJECT'."
+          if [[ "$property" != *=* ]]; then
+            echo "::error::Invalid MSBuild property '$property'. Expected format: Name=Value"
             exit 1
           fi
 
-          for project in "${projects[@]}"; do
-            echo "Restoring project: $project"
-            dotnet restore "$project"
-          done
+          RESTORE_ARGS+=("-p:$property")
+        done <<< "$PROPERTIES"
 
+        if [[ -n "$ARGUMENTS" ]]; then
+          RESTORE_ARGS+=($ARGUMENTS)
+        fi
+
+        restore_target() {
+          local target="$1"
+          local COMMAND=( dotnet restore "$target" "${RESTORE_ARGS[@]}" )
+
+          echo "::group::Restoring '$target'"
+          printf 'Running: %q ' "${COMMAND[@]}"
+          echo
+          echo "::endgroup::"
+
+          if ! "${COMMAND[@]}"; then
+            echo "::error::Restore failed for '$target'."
+            exit 1
+          fi
+
+          echo "::notice::Successfully restored '$target'."
+        }
+
+        echo "::group::Resolve Restore Target"
+
+        # 1. Project has higher priority
+        if [[ -n "$PROJECT_PATH" ]]; then
+          echo "Searching for project files matching: $PROJECT_PATH"
+          projects=( $PROJECT_PATH )
+
+          if [[ ${#projects[@]} -eq 0 ]]; then
+            echo "::error::No project files found matching '$PROJECT_PATH'."
+            exit 1
+          fi
+          echo "::endgroup::"
+
+          for project in "${projects[@]}"; do
+            restore_target "$project"
+          done
           exit 0
         fi
 
-        echo "Searching for solution files matching: $SOLUTION"
+        # 2. Solution specified
+        if [[ -n "$SOLUTION_PATH" ]]; then
+          echo "Searching for solution files matching: $SOLUTION_PATH"
+          solutions=( $SOLUTION_PATH )
 
-        solutions=( $SOLUTION )
+          if [[ ${#solutions[@]} -eq 0 ]]; then
+            echo "::error::No solution files found matching '$SOLUTION_PATH'."
+            exit 1
+          fi
+          echo "::endgroup::"
 
-        if [[ ${#solutions[@]} -eq 0 ]]; then
-          echo "::error::No solution files found matching '$SOLUTION'."
+          for solution in "${solutions[@]}"; do
+            restore_target "$solution"
+          done
+          exit 0
+        fi
+
+        # 3. Auto Detect Solution
+        echo "::warning::No project or solution specified. Searching automatically..."
+        solutions=( **/*.sln )
+        if [[ ${#solutions[@]} -eq 1 ]]; then
+          echo "::notice::Solution detected: ${solutions[0]}"
+          echo "::endgroup::"
+          restore_target "${solutions[0]}"
+          exit 0
+        fi
+
+        if [[ ${#solutions[@]} -gt 1 ]]; then
+          echo "::error::Multiple solution files found. Please specify 'solution-path'."
           exit 1
         fi
 
-        for solution in "${solutions[@]}"; do
-          echo "Restoring solution: $solution"
-          dotnet restore "$solution"
-        done
+        # 4. Auto Detect Project
+        projects=( **/*.csproj )
+        if [[ ${#projects[@]} -eq 1 ]]; then
+          echo "::notice::Project detected: ${projects[0]}"
+          echo "::endgroup::"
+          restore_target "${projects[0]}"
+          exit 0
+        fi
+
+        if [[ ${#projects[@]} -gt 1 ]]; then
+          echo "::error::Multiple project files found. Please specify 'project-path'."
+          exit 1
+        fi
+
+        # 5. Nothing Found
+        echo "::error::No .NET project or solution was found in '$(pwd)'."
+        exit 1
