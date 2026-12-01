@@ -8,7 +8,7 @@
 
 ---
 
-## ⚡ Quickstart: CI/CD in 1 Line
+##  Quickstart: CI/CD in 1 Line
 
 Create a file at `.github/workflows/cicd.yml` in your .NET repository:
 
@@ -142,7 +142,7 @@ jobs:
 
 ---
 
-## 🔐 What does `secrets: inherit` mean?
+##  What does `secrets: inherit` mean?
 
 In GitHub Actions, when you call a reusable workflow (`uses: .../workflow.yml`), GitHub by default does **not** share any secrets for security reasons.
 
@@ -218,7 +218,7 @@ You can also use each individual action directly inside your own existing workfl
 
 ---
 
-## 🤝 Contributing
+##  Contributing
 
 Contributions, issues, and feature requests are welcome! Feel free to check the [issues page](https://github.com/mohamedtalaat2003/Con-Dep-Kit/issues).
 
