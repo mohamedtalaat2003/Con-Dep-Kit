@@ -72,9 +72,19 @@ runs:
       run: |
         set -eo pipefail
         echo "::group::Scanning NuGet Packages for Known Vulnerabilities"
-        SCAN_OUTPUT=$(dotnet list package --vulnerable --include-transitive 2>&1) || true
+        SCAN_EXIT=0
+        SCAN_OUTPUT=$(dotnet list package --vulnerable --include-transitive 2>&1) || SCAN_EXIT=$?
         echo "$SCAN_OUTPUT"
         echo "::endgroup::"
+
+        if [[ $SCAN_EXIT -ne 0 ]]; then
+          if [[ "${{ inputs.fail-on-vulnerabilities }}" == "true" ]]; then
+            echo "::error::dotnet list package failed (exit code $SCAN_EXIT)."
+            exit 1
+          else
+            echo "::warning::dotnet list package failed (exit code $SCAN_EXIT, non-blocking)."
+          fi
+        fi
 
         if echo "$SCAN_OUTPUT" | grep -qi "has the following vulnerable packages"; then
           if [[ "${{ inputs.fail-on-vulnerabilities }}" == "true" ]]; then
