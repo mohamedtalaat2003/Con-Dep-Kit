@@ -203,7 +203,7 @@ runs:
         echo "::warning::No project or solution specified."
         echo "Searching automatically..."
         
-        solutions=( **/*.sln )
+        solutions=( **/*.sln **/*.slnx )
         if [[ ${#solutions[@]} -eq 1 ]]; then
             echo "::notice::Solution detected: ${solutions[0]}"
             echo "::endgroup::"
