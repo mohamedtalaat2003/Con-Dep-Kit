@@ -10,6 +10,27 @@
 
 ##  Quickstart: CI/CD in 1 Line
 
+### Option A: One-Line CLI Bootstrapper (Recommended)
+Run this inside your .NET repository to auto-detect your SDK/project and generate `.github/workflows/cicd.yml`:
+
+**Linux / macOS:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/mohamedtalaat2003/Con-Dep-Kit/v1/scripts/init.sh | bash
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/mohamedtalaat2003/Con-Dep-Kit/v1/scripts/init.ps1 | iex
+```
+
+**Non-interactive (flags):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/mohamedtalaat2003/Con-Dep-Kit/v1/scripts/init.sh | bash -s -- --target docker --image my-app --env production
+```
+
+---
+
+### Option B: Manual Workflow File
 Create a file at `.github/workflows/cicd.yml` in your .NET repository:
 
 ### 1. Pure CI (Build, Test with Coverage, Artifacts)

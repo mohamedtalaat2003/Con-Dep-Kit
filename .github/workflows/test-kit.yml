@@ -103,6 +103,27 @@ jobs:
           image: test-sample-app:test
           fail-on-vulnerabilities: 'true'
 
+      - name: Test CLI Bootstrapper
+        run: |
+          (cd ./sample-app && bash ../scripts/init.sh --target docker --image sample-app --env staging)
+          test -f ./sample-app/.github/workflows/cicd.yml || (echo "Generated workflow missing!" && exit 1)
+          python3 -c '
+          import yaml
+          with open("./sample-app/.github/workflows/cicd.yml", "r", encoding="utf-8") as fh:
+              doc = yaml.safe_load(fh)
+          job = doc["jobs"]["cicd"]
+          assert "@v1" in job["uses"], f"Expected @v1 ref, got {job}"
+          assert job["with"]["deploy-target"] == "docker"
+          assert job["with"]["image-name"] == "sample-app"
+          assert job["with"]["environment"] == "staging"
+          print("CLI bootstrapper YAML verified!")
+          '
+          if (cd ./sample-app && bash ../scripts/init.sh --target ci); then
+            echo "Expected failure when overwriting without --force!"
+            exit 1
+          fi
+          (cd ./sample-app && bash ../scripts/init.sh --target ci --force)
+
   test-download-artifact:
     name: Download & Verify Artifact (Cross-Job)
     needs: test-dotnet-pipeline
