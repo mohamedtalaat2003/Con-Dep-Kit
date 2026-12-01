@@ -149,14 +149,6 @@ runs:
             fi
     
             #
-            # Working Directory
-            #
-            if [[ ! -d "${{ inputs.working-directory }}" ]]; then
-                echo "::error::Working directory '${{ inputs.working-directory }}' does not exist."
-                exit 1
-            fi
-    
-            #
             # Output Directory
             #
             mkdir -p "$OUTPUT"
