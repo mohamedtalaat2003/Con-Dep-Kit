@@ -94,6 +94,7 @@ jobs:
         run: |
           cat << 'EOF' > ./sample-app/Dockerfile
           FROM alpine:latest
+          RUN apk upgrade --no-cache
           WORKDIR /app
           COPY out/ .
           CMD ["ls", "-la"]
