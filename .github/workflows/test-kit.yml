@@ -112,7 +112,7 @@ jobs:
           with open("./sample-app/.github/workflows/cicd.yml", "r", encoding="utf-8") as fh:
               doc = yaml.safe_load(fh)
           job = doc["jobs"]["cicd"]
-          assert "@v1" in job["uses"], f"Expected @v1 ref, got {job[\"uses\"]}"
+          assert "@v1" in job["uses"], f"Expected @v1 ref, got {job}"
           assert job["with"]["deploy-target"] == "docker"
           assert job["with"]["image-name"] == "sample-app"
           assert job["with"]["environment"] == "staging"
