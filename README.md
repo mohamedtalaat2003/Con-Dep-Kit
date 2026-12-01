@@ -1,4 +1,4 @@
-# Con-Dep-Kit (Continuous Deployment Kit) 🚀
+# Con-Dep-Kit (Continuous Deployment Kit) 
 
 [![Validate & Test Kit](https://github.com/mohamedtalaat2003/Con-Dep-Kit/actions/workflows/test-kit.yml/badge.svg)](https://github.com/mohamedtalaat2003/Con-Dep-Kit/actions/workflows/test-kit.yml)
 [![GitHub release](https://img.shields.io/github/v/release/mohamedtalaat2003/Con-Dep-Kit?include_prereleases&style=flat-square)](https://github.com/mohamedtalaat2003/Con-Dep-Kit/releases)
