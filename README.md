@@ -113,6 +113,33 @@ jobs:
 ```
 > **Required Secrets:** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
 
+### 7. Staging-to-Production Promotion (All 4 Stages)
+Every run automatically executes **Build → Test → Security Scan (Secrets, NuGet CVEs, Container CVEs) → Deploy**. Use `environment` to gate production behind staging and manual approvals:
+```yaml
+name: Staging to Production
+on:
+  push:
+    branches: [main]
+
+jobs:
+  staging:
+    uses: mohamedtalaat2003/Con-Dep-Kit/.github/workflows/dotnet-cicd.yml@main
+    with:
+      deploy-target: docker
+      environment: staging
+      image-name: my-app
+    secrets: inherit
+
+  production:
+    needs: staging
+    uses: mohamedtalaat2003/Con-Dep-Kit/.github/workflows/dotnet-cicd.yml@main
+    with:
+      deploy-target: docker
+      environment: production
+      image-name: my-app
+    secrets: inherit
+```
+
 ---
 
 ## 🔐 What does `secrets: inherit` mean?
@@ -146,6 +173,7 @@ You can also use each individual action directly inside your own existing workfl
 | `actions/restore` | Restores dependencies with automatic NuGet caching | [Readme](actions/restore/Readme.md) |
 | `actions/build` | Builds solution/project with `--no-restore` and configuration options | [Readme](actions/build/Readme.md) |
 | `actions/test` | Runs tests, supports filters, and collects XPlat code coverage | [Readme](actions/test/Readme.md) |
+| `actions/security-scan` | Scans for leaked secrets (Gitleaks), vulnerable NuGet dependencies, and Docker CVEs (Trivy) | [Readme](actions/security-scan/Readme.md) |
 | `actions/publish` | Publishes binaries to an output folder | [Readme](actions/publish/Readme.md) |
 | `actions/upload-artifact` | Uploads published outputs or test results as GitHub workflow artifacts | [Readme](actions/upload-artifact/Readme.md) |
 | `actions/download-artifact` | Downloads previously stored artifacts for deployment stages | [Readme](actions/download-artifact/Readme.md) |
@@ -169,6 +197,9 @@ You can also use each individual action directly inside your own existing workfl
 | `project-path` | `string` | `''` | Path to `.csproj` (auto-detected if omitted) |
 | `run-tests` | `boolean` | `true` | Whether to execute test projects |
 | `collect-coverage` | `boolean` | `true` | Collect XPlat Code Coverage |
+| `run-security-scan` | `boolean` | `true` | Run secret, NuGet vulnerability, and Docker CVE scans |
+| `fail-on-vulnerabilities` | `boolean` | `true` | Fail the pipeline if secrets or vulnerabilities are found |
+| `environment` | `string` | `'production'` | GitHub deployment environment (`staging`, `production`, etc.) for approval gates |
 | `deploy-target` | `string` | `'none'` | Target: `none`, `docker`, `ssh`, `kubernetes`, `azure`, `aws` |
 | `image-name` | `string` | `''` | Container image name (e.g. `my-app` or `myorg/myapp`). Defaults to repo name |
 | `image-tag` | `string` | `''` | Container image tag (defaults to commit SHA) |

@@ -1,0 +1,99 @@
+name: Security Scan
+description: Scan repository for leaked secrets, vulnerable .NET NuGet dependencies, and Docker image CVEs.
+
+inputs:
+  scan-secrets:
+    description: 'Scan working tree for leaked secrets using Gitleaks'
+    required: false
+    default: 'true'
+
+  scan-dependencies:
+    description: 'Scan .NET projects/solutions for vulnerable NuGet packages'
+    required: false
+    default: 'true'
+
+  image:
+    description: 'Optional Docker image reference (name:tag) to scan with Trivy'
+    required: false
+    default: ''
+
+  severity:
+    description: 'Trivy vulnerability severities to report/fail on (comma-separated)'
+    required: false
+    default: 'HIGH,CRITICAL'
+
+  fail-on-vulnerabilities:
+    description: 'Fail the workflow if secrets or vulnerabilities are detected'
+    required: false
+    default: 'true'
+
+  working-directory:
+    description: 'Working directory for .NET dependency scan'
+    required: false
+    default: '.'
+
+runs:
+  using: composite
+
+  steps:
+    - name: Scan for Leaked Secrets (Gitleaks)
+      if: ${{ inputs.scan-secrets == 'true' }}
+      shell: bash
+      run: |
+        set -eo pipefail
+        GITLEAKS_VERSION="8.24.2"
+        echo "::group::Installing Gitleaks v${GITLEAKS_VERSION}"
+        curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+        tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+        chmod +x /tmp/gitleaks
+        echo "::endgroup::"
+
+        echo "::group::Running Gitleaks Secret Scan"
+        EXIT_CODE=0
+        /tmp/gitleaks detect --source . --no-git --redact --verbose || EXIT_CODE=$?
+        rm -f /tmp/gitleaks /tmp/gitleaks.tar.gz
+        echo "::endgroup::"
+
+        if [[ $EXIT_CODE -ne 0 ]]; then
+          if [[ "${{ inputs.fail-on-vulnerabilities }}" == "true" ]]; then
+            echo "::error::Leaked secrets detected by Gitleaks!"
+            exit 1
+          else
+            echo "::warning::Leaked secrets detected by Gitleaks (non-blocking)."
+          fi
+        else
+          echo "::notice::No leaked secrets detected."
+        fi
+
+    - name: Scan .NET Dependencies for Vulnerabilities
+      if: ${{ inputs.scan-dependencies == 'true' }}
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -eo pipefail
+        echo "::group::Scanning NuGet Packages for Known Vulnerabilities"
+        SCAN_OUTPUT=$(dotnet list package --vulnerable --include-transitive 2>&1) || true
+        echo "$SCAN_OUTPUT"
+        echo "::endgroup::"
+
+        if echo "$SCAN_OUTPUT" | grep -qi "has the following vulnerable packages"; then
+          if [[ "${{ inputs.fail-on-vulnerabilities }}" == "true" ]]; then
+            echo "::error::Vulnerable NuGet packages detected!"
+            exit 1
+          else
+            echo "::warning::Vulnerable NuGet packages detected (non-blocking)."
+          fi
+        else
+          echo "::notice::No vulnerable NuGet packages detected."
+        fi
+
+    - name: Scan Docker Image for CVEs (Trivy)
+      if: ${{ inputs.image != '' }}
+      uses: aquasecurity/trivy-action@0.28.0
+      with:
+        image-ref: ${{ inputs.image }}
+        format: table
+        exit-code: ${{ inputs.fail-on-vulnerabilities == 'true' && '1' || '0' }}
+        ignore-unfixed: true
+        vuln-type: os,library
+        severity: ${{ inputs.severity }}

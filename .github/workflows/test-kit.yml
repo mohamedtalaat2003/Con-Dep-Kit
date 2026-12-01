@@ -105,3 +105,10 @@ jobs:
           context: ./sample-app
           image: test-sample-app
           tag: test
+
+      - name: Test Security Scan Action
+        uses: ./actions/security-scan
+        with:
+          working-directory: ./sample-app
+          image: test-sample-app:test
+          fail-on-vulnerabilities: 'true'

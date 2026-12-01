@@ -43,6 +43,26 @@ on:
         required: false
         type: boolean
         default: true
+      run-security-scan:
+        description: 'Run secret and dependency vulnerability scans'
+        required: false
+        type: boolean
+        default: true
+      scan-secrets:
+        description: 'Scan working tree for leaked secrets using Gitleaks'
+        required: false
+        type: boolean
+        default: true
+      scan-dependencies:
+        description: 'Scan NuGet packages for known vulnerabilities'
+        required: false
+        type: boolean
+        default: true
+      fail-on-vulnerabilities:
+        description: 'Fail the workflow if secrets or vulnerabilities are detected'
+        required: false
+        type: boolean
+        default: true
       publish:
         description: 'Run dotnet publish'
         required: false
@@ -106,6 +126,15 @@ jobs:
           project-path: ${{ inputs.project-path }}
           configuration: ${{ inputs.configuration }}
           collect: ${{ inputs.collect-coverage && 'XPlat Code Coverage' || '' }}
+          working-directory: ${{ inputs.working-directory }}
+
+      - name: Security Scan
+        if: ${{ inputs.run-security-scan }}
+        uses: mohamedtalaat2003/Con-Dep-Kit/actions/security-scan@main
+        with:
+          scan-secrets: ${{ inputs.scan-secrets }}
+          scan-dependencies: ${{ inputs.scan-dependencies }}
+          fail-on-vulnerabilities: ${{ inputs.fail-on-vulnerabilities }}
           working-directory: ${{ inputs.working-directory }}
 
       - name: Publish
