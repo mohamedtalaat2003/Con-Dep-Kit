@@ -79,17 +79,6 @@ jobs:
           name: sample-publish
           path: ./sample-app/out
 
-      - name: Test Download Artifact Action
-        uses: ./actions/download-artifact
-        with:
-          name: sample-publish
-          path: ./downloaded-publish
-
-      - name: Verify Downloaded Artifact
-        run: |
-          test -f ./downloaded-publish/SampleApp.Core.dll || (echo "Artifact verification failed!" && exit 1)
-          echo "Verified: SampleApp.Core.dll exists in downloaded artifact."
-
       - name: Create sample Dockerfile
         run: |
           cat << 'EOF' > ./sample-app/Dockerfile
@@ -113,3 +102,22 @@ jobs:
           working-directory: ./sample-app
           image: test-sample-app:test
           fail-on-vulnerabilities: 'true'
+
+  test-download-artifact:
+    name: Download & Verify Artifact (Cross-Job)
+    needs: test-dotnet-pipeline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Con-Dep-Kit
+        uses: actions/checkout@v4
+
+      - name: Test Download Artifact Action
+        uses: ./actions/download-artifact
+        with:
+          name: sample-publish
+          path: ./downloaded-publish
+
+      - name: Verify Downloaded Artifact
+        run: |
+          test -f ./downloaded-publish/SampleApp.Core.dll || (echo "Artifact verification failed!" && exit 1)
+          echo "Verified: SampleApp.Core.dll exists in downloaded artifact."
