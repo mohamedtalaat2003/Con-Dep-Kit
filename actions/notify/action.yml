@@ -1,0 +1,186 @@
+name: Notify
+
+description: Send a build, security scan, or deployment status notification to Slack or Discord through an incoming webhook.
+
+inputs:
+  provider:
+    description: Notification provider, either 'slack' or 'discord'.
+    required: true
+
+  webhook-url:
+    description: Incoming webhook URL (Use GitHub Secrets).
+    required: true
+
+  status:
+    description: Status to report, for example 'success', 'failure' or 'cancelled'. Usually set to job.status.
+    required: true
+
+  message:
+    description: Custom message text. Defaults to a summary with the workflow, repository, ref and a link to the run.
+    required: false
+    default: ''
+
+  title:
+    description: Title shown above the message.
+    required: false
+    default: ''
+
+  fail-on-error:
+    description: Fail the step when the webhook request fails. By default a failed notification only logs a warning.
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+
+  steps:
+    - name: Send Notification
+      shell: bash
+      env:
+        PROVIDER: ${{ inputs.provider }}
+        WEBHOOK_URL: ${{ inputs.webhook-url }}
+        STATUS: ${{ inputs.status }}
+        MESSAGE: ${{ inputs.message }}
+        TITLE: ${{ inputs.title }}
+        FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+      run: |
+
+        set -eo pipefail
+
+        echo "::group::Validate Inputs"
+
+        [[ -n "$WEBHOOK_URL" ]] && echo "::add-mask::$WEBHOOK_URL"
+
+        PROVIDER="${PROVIDER,,}"
+
+        case "$PROVIDER" in
+            slack|discord)
+                ;;
+            *)
+                echo "::error::provider must be 'slack' or 'discord', got '$PROVIDER'."
+                exit 1
+                ;;
+        esac
+
+        [[ -z "$WEBHOOK_URL" ]] && { echo "::error::webhook-url cannot be empty."; exit 1; }
+
+        if [[ "$WEBHOOK_URL" != https://* ]]; then
+            echo "::error::webhook-url must start with https://."
+            exit 1
+        fi
+
+        [[ -z "$STATUS" ]] && { echo "::error::status cannot be empty."; exit 1; }
+
+        case "${FAIL_ON_ERROR,,}" in
+            true|false)
+                ;;
+            *)
+                echo "::error::fail-on-error must be 'true' or 'false'."
+                exit 1
+                ;;
+        esac
+
+        command -v curl >/dev/null 2>&1 || { echo "::error::curl is not installed."; exit 1; }
+
+        command -v jq >/dev/null 2>&1 || { echo "::error::jq is not installed."; exit 1; }
+
+        echo "::endgroup::"
+
+        echo "::group::Build Payload"
+
+        STATUS_LOWER="${STATUS,,}"
+
+        case "$STATUS_LOWER" in
+            success|succeeded|passed)
+                COLOR_HEX="2EB67D"
+                ;;
+            failure|failed|error)
+                COLOR_HEX="E01E5A"
+                ;;
+            cancelled|canceled|skipped)
+                COLOR_HEX="9E9E9E"
+                ;;
+            *)
+                COLOR_HEX="36C5F0"
+                ;;
+        esac
+
+        RUN_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+        if [[ -z "$TITLE" ]]; then
+            TITLE="${GITHUB_WORKFLOW:-Workflow}: ${STATUS}"
+        fi
+
+        if [[ -z "$MESSAGE" ]]; then
+            MESSAGE="Repository: ${GITHUB_REPOSITORY}"$'\n'"Ref: ${GITHUB_REF_NAME}"$'\n'"Commit: ${GITHUB_SHA:0:7}"$'\n'"Triggered by: ${GITHUB_ACTOR}"
+        fi
+
+        if [[ "$PROVIDER" == "slack" ]]; then
+            PAYLOAD=$(jq -n \
+                --arg title "$TITLE" \
+                --arg text "$MESSAGE" \
+                --arg color "#$COLOR_HEX" \
+                --arg url "$RUN_URL" \
+                '{
+                    text: $title,
+                    attachments: [
+                        {
+                            color: $color,
+                            title: $title,
+                            title_link: $url,
+                            text: $text,
+                            fallback: ($title + " - " + $url)
+                        }
+                    ]
+                }')
+        else
+            PAYLOAD=$(jq -n \
+                --arg title "$TITLE" \
+                --arg text "$MESSAGE" \
+                --argjson color "$((16#$COLOR_HEX))" \
+                --arg url "$RUN_URL" \
+                '{
+                    embeds: [
+                        {
+                            title: ($title | .[0:256]),
+                            url: $url,
+                            description: ($text | .[0:4096]),
+                            color: $color
+                        }
+                    ]
+                }')
+        fi
+
+        echo "::endgroup::"
+
+        echo "::group::Send Notification"
+
+        RESPONSE_FILE="$(mktemp)"
+
+        trap 'rm -f "$RESPONSE_FILE"' EXIT
+
+        HTTP_CODE=$(curl -sS \
+            --retry 3 \
+            --retry-delay 2 \
+            -o "$RESPONSE_FILE" \
+            -w '%{http_code}' \
+            -X POST \
+            -H 'Content-Type: application/json' \
+            --data "$PAYLOAD" \
+            "$WEBHOOK_URL") || HTTP_CODE="000"
+
+        echo "::endgroup::"
+
+        if [[ "$HTTP_CODE" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::notice::Sent $PROVIDER notification (status: $STATUS)."
+            exit 0
+        fi
+
+        REASON="Webhook request failed with HTTP $HTTP_CODE: $(head -c 500 "$RESPONSE_FILE")"
+
+        if [[ "${FAIL_ON_ERROR,,}" == "true" ]]; then
+            echo "::error::$REASON"
+            exit 1
+        fi
+
+        echo "::warning::$REASON"

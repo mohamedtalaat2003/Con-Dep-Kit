@@ -202,6 +202,7 @@ You can also use each individual action directly inside your own existing workfl
 | `actions/docker-push` | Logs into any container registry (GHCR, Docker Hub, ACR, etc.) and pushes tags | [Readme](actions/docker-push/Readme.md) |
 | `actions/kubernetes-deploy` | Applies Kubernetes manifests with automatic directory discovery and rollouts | [Readme](actions/kubernetes-deploy/Readme.md) |
 | `actions/deploy` | SSH + Rsync / SCP deployment to VPS servers with post-deploy command execution | [Readme](actions/deploy/Readme.md) |
+| `actions/notify` | Sends build, security scan, and deployment status notifications to Slack or Discord webhooks | [Readme](actions/notify/Readme.md) |
 
 ---
 
