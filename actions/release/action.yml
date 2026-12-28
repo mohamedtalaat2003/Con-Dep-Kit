@@ -1,0 +1,219 @@
+name: Release
+
+description: Create a GitHub Release for a version tag with auto-generated release notes and optional attached files.
+
+inputs:
+  tag:
+    description: Tag to release. Defaults to the tag that triggered the workflow.
+    required: false
+    default: ''
+
+  name:
+    description: Release title. Defaults to the tag.
+    required: false
+    default: ''
+
+  path:
+    description: Files, directories or glob patterns to attach, one per line. Directories are archived before upload.
+    required: false
+    default: ''
+
+  archive-format:
+    description: Archive format used for directories in path, either 'zip' or 'tar.gz'.
+    required: false
+    default: 'zip'
+
+  body:
+    description: Text shown above the generated release notes.
+    required: false
+    default: ''
+
+  generate-notes:
+    description: Generate release notes from merged pull requests and commits.
+    required: false
+    default: 'true'
+
+  prerelease:
+    description: Mark the release as a pre-release.
+    required: false
+    default: 'false'
+
+  draft:
+    description: Create the release as a draft.
+    required: false
+    default: 'false'
+
+  token:
+    description: GitHub token with contents write permission.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  url:
+    description: URL of the release.
+    value: ${{ steps.release.outputs.url }}
+
+  tag:
+    description: Tag of the release.
+    value: ${{ steps.release.outputs.tag }}
+
+runs:
+  using: composite
+
+  steps:
+    - name: Create Release
+      id: release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GH_REPO: ${{ github.repository }}
+        TAG: ${{ inputs.tag }}
+        NAME: ${{ inputs.name }}
+        ASSET_PATHS: ${{ inputs.path }}
+        ARCHIVE_FORMAT: ${{ inputs.archive-format }}
+        BODY: ${{ inputs.body }}
+        GENERATE_NOTES: ${{ inputs.generate-notes }}
+        PRERELEASE: ${{ inputs.prerelease }}
+        DRAFT: ${{ inputs.draft }}
+      run: |
+
+        set -eo pipefail
+
+        shopt -s globstar
+
+        echo "::group::Validate Inputs"
+
+        if [[ -z "$TAG" ]]; then
+            if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then
+                echo "::error::No tag given and the workflow was not triggered by a tag (ref: '$GITHUB_REF'). Set the tag input or run on a tag push."
+                exit 1
+            fi
+            TAG="$GITHUB_REF_NAME"
+        fi
+
+        [[ -z "$NAME" ]] && NAME="$TAG"
+
+        [[ -z "$GH_TOKEN" ]] && { echo "::error::token cannot be empty."; exit 1; }
+
+        for FLAG in GENERATE_NOTES PRERELEASE DRAFT; do
+            VALUE="${!FLAG}"
+            case "${VALUE,,}" in
+                true|false)
+                    printf -v "$FLAG" '%s' "${VALUE,,}"
+                    ;;
+                *)
+                    INPUT_NAME="${FLAG,,}"
+                    echo "::error::${INPUT_NAME//_/-} must be 'true' or 'false'."
+                    exit 1
+                    ;;
+            esac
+        done
+
+        case "$ARCHIVE_FORMAT" in
+            zip)
+                command -v zip >/dev/null 2>&1 || { echo "::error::zip is not installed."; exit 1; }
+                ;;
+            tar.gz)
+                ;;
+            *)
+                echo "::error::archive-format must be 'zip' or 'tar.gz'."
+                exit 1
+                ;;
+        esac
+
+        command -v gh >/dev/null 2>&1 || { echo "::error::GitHub CLI (gh) is not installed."; exit 1; }
+
+        echo "::endgroup::"
+
+        echo "::group::Collect Assets"
+
+        ASSET_DIR="$(mktemp -d)"
+
+        trap 'rm -rf "$ASSET_DIR"' EXIT
+
+        ASSETS=()
+
+        while IFS= read -r PATTERN || [[ -n "$PATTERN" ]]; do
+
+            PATTERN="${PATTERN#"${PATTERN%%[![:space:]]*}"}"
+            PATTERN="${PATTERN%"${PATTERN##*[![:space:]]}"}"
+
+            [[ -z "$PATTERN" ]] && continue
+
+            MATCHES=()
+
+            while IFS= read -r MATCH; do
+                MATCHES+=("$MATCH")
+            done < <(compgen -G "$PATTERN" | LC_ALL=C sort || true)
+
+            if [[ ${#MATCHES[@]} -eq 0 ]]; then
+                echo "::error::No files match '$PATTERN'."
+                exit 1
+            fi
+
+            for MATCH in "${MATCHES[@]}"; do
+                if [[ -d "$MATCH" ]]; then
+                    BASE="$(basename "$(cd "$MATCH" && pwd)")"
+                    ARCHIVE="$ASSET_DIR/${BASE}-${TAG//\//-}.${ARCHIVE_FORMAT}"
+                    if [[ -e "$ARCHIVE" ]]; then
+                        echo "::error::Two directories would produce the same archive name '$(basename "$ARCHIVE")'."
+                        exit 1
+                    fi
+                    if [[ "$ARCHIVE_FORMAT" == "zip" ]]; then
+                        (cd "$MATCH" && zip -q -r "$ARCHIVE" .)
+                    else
+                        tar -czf "$ARCHIVE" -C "$MATCH" .
+                    fi
+                    echo "Archived directory '$MATCH' as '$(basename "$ARCHIVE")'."
+                    ASSETS+=("$ARCHIVE")
+                elif [[ -f "$MATCH" ]]; then
+                    echo "Attaching file '$MATCH'."
+                    ASSETS+=("$MATCH")
+                fi
+            done
+
+        done <<< "$ASSET_PATHS"
+
+        echo "::notice::${#ASSETS[@]} asset(s) to attach."
+
+        echo "::endgroup::"
+
+        echo "::group::Publish Release"
+
+        if gh release view "$TAG" >/dev/null 2>&1; then
+
+            echo "::notice::Release '$TAG' already exists. Uploading assets to it."
+
+            if [[ ${#ASSETS[@]} -gt 0 ]]; then
+                gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            fi
+
+        else
+
+            ARGS=(--title "$NAME" --verify-tag)
+
+            [[ "$GENERATE_NOTES" == "true" ]] && ARGS+=(--generate-notes)
+
+            [[ "$PRERELEASE" == "true" ]] && ARGS+=(--prerelease)
+
+            [[ "$DRAFT" == "true" ]] && ARGS+=(--draft)
+
+            if [[ -n "$BODY" ]]; then
+                ARGS+=(--notes "$BODY")
+            elif [[ "$GENERATE_NOTES" != "true" ]]; then
+                ARGS+=(--notes "")
+            fi
+
+            gh release create "$TAG" "${ARGS[@]}" "${ASSETS[@]}"
+
+        fi
+
+        URL="$(gh release view "$TAG" --json url --jq .url)"
+
+        echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+        echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+        echo "::endgroup::"
+
+        echo "::notice::Release available at $URL"

@@ -196,6 +196,7 @@ You can also use each individual action directly inside your own existing workfl
 | `actions/test` | Runs tests, supports filters, and collects XPlat code coverage | [Readme](actions/test/Readme.md) |
 | `actions/security-scan` | Scans for leaked secrets (Gitleaks), vulnerable NuGet dependencies, and Docker CVEs (Trivy) | [Readme](actions/security-scan/Readme.md) |
 | `actions/publish` | Publishes binaries to an output folder | [Readme](actions/publish/Readme.md) |
+| `actions/release` | Creates a GitHub Release for a version tag with generated notes and attached publish output | [Readme](actions/release/Readme.md) |
 | `actions/upload-artifact` | Uploads published outputs or test results as GitHub workflow artifacts | [Readme](actions/upload-artifact/Readme.md) |
 | `actions/download-artifact` | Downloads previously stored artifacts for deployment stages | [Readme](actions/download-artifact/Readme.md) |
 | `actions/docker-build` | Builds Docker image with auto-detection of Dockerfiles and smart fallbacks | [Readme](actions/docker-build/Readme.md) |
